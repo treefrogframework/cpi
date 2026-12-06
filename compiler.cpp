@@ -44,6 +44,18 @@ static QString searchPath(const QString &command)
 };
 
 
+// Splits options at spaces like a shell command line: a quoted part, such
+// as "-IC:/Program Files/include", stays one option (quotes removed).
+static QStringList splitOptions(const QString &options)
+{
+#if QT_VERSION >= 0x050F00
+    return QProcess::splitCommand(options);
+#else
+    return options.split(" ", SkipEmptyParts);
+#endif
+}
+
+
 QString Compiler::cxx()
 {
     QString compiler = conf->value("CXX").toString().trimmed();
@@ -337,8 +349,8 @@ int Compiler::executeWithoutPty()
 
 int Compiler::compileAndExecute(const QString &src)
 {
-    auto opts = cxxflags().split(" ", SkipEmptyParts);
-    opts << ldflags().split(" ", SkipEmptyParts);
+    auto opts = splitOptions(cxxflags());
+    opts << splitOptions(ldflags());
     return compileAndExecute(cxx(), opts, src);
 }
 
@@ -364,7 +376,7 @@ int Compiler::compileFileAndExecute(const QString &path)
         src += ts.readAll();
     }
 
-    auto opts = cxxflags().split(" ", SkipEmptyParts);
+    auto opts = splitOptions(cxxflags());
     const QRegularExpression re("//\\s*CompileOptions\\s*:([^\n]*)", QRegularExpression::CaseInsensitiveOption);
     auto match = re.match(src);
 
@@ -381,7 +393,7 @@ int Compiler::compileFileAndExecute(const QString &path)
                 int len = matchcs.capturedLength(0);
                 options = options.remove(pos, len);
 
-                auto cmd = matchcs.captured(1).split(" ", SkipEmptyParts);  // Matched text
+                auto cmd = splitOptions(matchcs.captured(1));  // Matched text
                 if (!cmd.isEmpty()) {
                     QProcess shproc;
                     auto cmdpath = searchPath(cmd[0]);
@@ -403,7 +415,7 @@ int Compiler::compileFileAndExecute(const QString &path)
             }
         }
         //qDebug() << "CompileOptions: " << options;
-        opts << options.split(" ", SkipEmptyParts);  // compile options
+        opts << splitOptions(options);  // compile options
     }
 
     const QRegularExpression reCxx("//\\s*CXX\\s*:([^\n]*)");

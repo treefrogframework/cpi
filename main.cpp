@@ -17,7 +17,7 @@
 using namespace cpi;
 
 // Version
-constexpr auto CPI_VERSION_STR = "2.2.4";
+constexpr auto CPI_VERSION_STR = "2.2.5";
 
 #ifdef Q_CC_MSVC
 constexpr auto DEFAULT_CONFIG = "[General]\n"
@@ -158,12 +158,13 @@ static QString splitArguments()
 
 static void showHelp()
 {
-    char help[] = " .conf        Display the current values for various settings.\n"
-                  " .help        Display this help.\n"
-                  " .rm LINENO   Remove the code of the specified line number.\n"
-                  " .clear       Clear the code all.\n"
-                  " .show        Show the current source code.\n"
-                  " .quit        Exit this program.\n";
+    char help[] = " .conf          Display the current values for various settings.\n"
+                  " .help, ?       Display this help.\n"
+                  " .rm LINENO...  Remove the code of the specified line numbers.\n"
+                  "                (alias: .del)\n"
+                  " .clear         Clear the code all.\n"
+                  " .show          Show the current source code. (alias: .code)\n"
+                  " .quit          Exit this program. (alias: .q)\n";
     print() << help;
 }
 

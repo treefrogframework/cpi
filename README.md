@@ -261,11 +261,13 @@ Yes, a shell script. I named it CppScript.
 
 ```
   cpi> .help
-   .conf        Display the current values for various settings.
-   .help        Display this help.
-   .rm LINENO   Remove the code of the specified line number.
-   .show        Show the current source code.
-   .quit        Exit this program.
+   .conf          Display the current values for various settings.
+   .help, ?       Display this help.
+   .rm LINENO...  Remove the code of the specified line numbers.
+                  (alias: .del)
+   .clear         Clear the code all.
+   .show          Show the current source code. (alias: .code)
+   .quit          Exit this program. (alias: .q)
 ```
 
 ## Download
