@@ -86,3 +86,17 @@ bool isStdInputAtEnd()
 {
     return false;  // console input has no EOF here
 }
+
+
+bool stdinIsTerminal()
+{
+    DWORD mode;
+    return GetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), &mode);
+}
+
+
+bool stdoutIsTerminal()
+{
+    DWORD mode;
+    return GetConsoleMode(GetStdHandle(STD_OUTPUT_HANDLE), &mode);
+}

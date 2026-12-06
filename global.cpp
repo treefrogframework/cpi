@@ -96,6 +96,18 @@ bool isStdInputAtEnd()
 }
 
 
+bool stdinIsTerminal()
+{
+    return isatty(STDIN_FILENO);
+}
+
+
+bool stdoutIsTerminal()
+{
+    return isatty(STDOUT_FILENO);
+}
+
+
 void Sleep(int msecs)
 {
     std::this_thread::sleep_for(std::chrono::milliseconds(msecs));

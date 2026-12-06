@@ -30,6 +30,7 @@ SOURCES += print.cpp
 windows {
   HEADERS += global.h
   SOURCES += global_win.cpp
+  SOURCES += compiler_win.cpp
   HEADERS += ptyprocess_win.h
   SOURCES += ptyprocess_win.cpp
 } else {

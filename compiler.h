@@ -1,6 +1,10 @@
 #pragma once
 #include <QByteArray>
+#include <QObject>
 #include <QString>
+#include <memory>
+
+class PtyProcess;
 
 
 class Compiler {
@@ -21,8 +25,14 @@ public:
     static QString cxx();
     static QString cxxflags();
     static QString ldflags();
+    static bool isMsvcCompiler(const QString &cc);
 
 private:
+    static QString searchPath(const QString &command);
+#ifdef Q_OS_WIN
+    static QString setupMsvcCompiler();
+#endif
+    static std::unique_ptr<QObject> forwardStdInput(PtyProcess &exe);
     bool compile(const QString &cc, const QStringList &options, const QByteArray &code);
     int executeOnPty();
     int executeWithoutPty();

@@ -23,6 +23,8 @@ extern void resetTerminalMode();
 extern void setTerminalMode(bool enableEcho);
 extern QByteArray readStdInput();
 extern bool isStdInputAtEnd();
+extern bool stdinIsTerminal();   // a terminal (a console on Windows), not
+extern bool stdoutIsTerminal();  // a pipe, a file or NUL
 
 
 #ifndef Q_OS_WIN

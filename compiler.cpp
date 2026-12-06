@@ -6,8 +6,6 @@
 #include <cstdlib>
 #include <iostream>
 #ifdef Q_OS_WIN
-#include <QWinEventNotifier>
-#include <windows.h>
 #include "ptyprocess_win.h"
 #else
 #include "ptyprocess.h"
@@ -27,7 +25,7 @@ const QList<QPair<QString, QStringList>> requiredOptions = {
 };
 
 
-static QString searchPath(const QString &command)
+QString Compiler::searchPath(const QString &command)
 {
     QString path;
     QProcess which;
@@ -43,6 +41,14 @@ static QString searchPath(const QString &command)
     }
     return path;
 };
+
+
+// Whether cc is MSVC's compiler or a compatible one (cl.exe, clang-cl.exe).
+bool Compiler::isMsvcCompiler(const QString &cc)
+{
+    const QString name = QFileInfo(cc).completeBaseName().toLower();
+    return name == "cl" || name == "clang-cl";
+}
 
 
 QString Compiler::cxx()
@@ -72,10 +78,16 @@ QString Compiler::cxx()
 #endif
     }
 
+#ifdef Q_OS_WIN
+    if (compiler.isEmpty()) {
+        compiler = setupMsvcCompiler();  // cl.exe not in PATH
+    }
+#endif
+
     if (compiler.isEmpty()) {
         qCritical() << "Compiler not found." << conf->value("CXX").toString().trimmed();
 #ifdef Q_OS_WIN
-        qCritical() << "Remember to call vcvarsall.bat to complete environment setup.";
+        qCritical() << "Install Visual Studio with the C++ tools, or run vcvarsall.bat to set up the environment.";
 #endif
         throw std::runtime_error("Compiler not found");
     }
@@ -157,30 +169,6 @@ bool Compiler::compile(const QString &cc, const QStringList &options, const QByt
 }
 
 
-// Whether stdin / stdout is a terminal (a console on Windows), not a pipe,
-// a file or NUL.
-static bool stdinIsTerminal()
-{
-#ifdef Q_OS_WIN
-    DWORD mode;
-    return GetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), &mode);
-#else
-    return isatty(STDIN_FILENO);
-#endif
-}
-
-
-static bool stdoutIsTerminal()
-{
-#ifdef Q_OS_WIN
-    DWORD mode;
-    return GetConsoleMode(GetStdHandle(STD_OUTPUT_HANDLE), &mode);
-#else
-    return isatty(STDOUT_FILENO);
-#endif
-}
-
-
 int Compiler::compileAndExecute(const QString &cc, const QStringList &options, const QByteArray &src)
 {
     QStringList ccOpts;
@@ -232,33 +220,16 @@ int Compiler::compileAndExecute(const QString &cc, const QStringList &options, c
 }
 
 
-// Runs the program on a pseudo terminal, passing stdin on to it and its
-// output to stdout. Returns its exit code.
-int Compiler::executeOnPty()
+#ifndef Q_OS_WIN
+// Passes what is typed on stdin on to the program on the pseudo terminal
+// while the returned notifier lives. (Windows: compiler_win.cpp)
+std::unique_ptr<QObject> Compiler::forwardStdInput(PtyProcess &exe)
 {
-    PtyProcess exe;
-    int exitCode = -1;
-    QObject::connect(&exe, &PtyProcess::finished, [&](int code) { exitCode = code; });
-    exe.start(aoutName(), cppsArgs);
-
-#ifdef Q_OS_WIN
-    setTerminalMode(false);
-    HANDLE stdinHandle = GetStdHandle(STD_INPUT_HANDLE);
-    QWinEventNotifier notifier(stdinHandle);
-    QObject::connect(&notifier, &QWinEventNotifier::activated, [&]() {
-        notifier.setEnabled(false);
-        auto input = readStdInput();
-        if (!input.isEmpty()) {
-            exe.write(input);
-        }
-        notifier.setEnabled(true);
-    });
-#else
-    setTerminalMode(false);
-    QSocketNotifier notifier(STDIN_FILENO, QSocketNotifier::Read);
+    auto notifier = std::make_unique<QSocketNotifier>(STDIN_FILENO, QSocketNotifier::Read);
+    auto *n = notifier.get();
     bool atLineStart = true;  // last byte passed on was '\n' (or none yet)
-    QObject::connect(&notifier, &QSocketNotifier::activated, [&]() {
-        notifier.setEnabled(false);
+    QObject::connect(n, &QSocketNotifier::activated, [n, &exe, atLineStart]() mutable {
+        n->setEnabled(false);
         auto input = readStdInput();
         if (!input.isEmpty()) {
             exe.write(input);
@@ -271,9 +242,24 @@ int Compiler::executeOnPty()
             exe.write(atLineStart ? "\x04" : "\x04\x04");
             return;  // stdin stays readable at EOF: keep the notifier off
         }
-        notifier.setEnabled(true);
+        n->setEnabled(true);
     });
+    return notifier;
+}
 #endif
+
+
+// Runs the program on a pseudo terminal, passing stdin on to it and its
+// output to stdout. Returns its exit code.
+int Compiler::executeOnPty()
+{
+    PtyProcess exe;
+    int exitCode = -1;
+    QObject::connect(&exe, &PtyProcess::finished, [&](int code) { exitCode = code; });
+    exe.start(aoutName(), cppsArgs);
+
+    setTerminalMode(false);
+    auto notifier = forwardStdInput(exe);
 
     while (!exe.waitForFinished(50)) {
         auto exeout = exe.readAll();
@@ -346,14 +332,6 @@ static QString decodeText(const QByteArray &bytes)
     }
 
     return QString::fromLocal8Bit(bytes);
-}
-
-
-// Whether cc is MSVC's compiler or a compatible one (cl.exe, clang-cl.exe).
-static bool isMsvcCompiler(const QString &cc)
-{
-    const QString name = QFileInfo(cc).completeBaseName().toLower();
-    return name == "cl" || name == "clang-cl";
 }
 
 
