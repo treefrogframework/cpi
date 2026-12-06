@@ -88,7 +88,30 @@ function Invoke-Cpi([string[]]$CpiArgs, [string]$Stdin = '', [string]$Dir = $wor
     $psi.StandardOutputEncoding = [Text.Encoding]::UTF8
     $psi.StandardErrorEncoding = [Text.Encoding]::UTF8
 
-    $p = [Diagnostics.Process]::Start($psi)
+    # The stdin writer must not write a UTF-8 BOM (EF BB BF) first: the
+    # program would read it as input. On .NET Framework (Windows PowerShell
+    # 5.1) the writer uses [Console]::InputEncoding, which has a BOM when
+    # the console code page is 65001 (as on GitHub Actions); .NET Core has
+    # StandardInputEncoding instead.
+    $noBom = New-Object Text.UTF8Encoding $false
+    $savedInputEncoding = $null
+    if ($psi.PSObject.Properties['StandardInputEncoding']) {
+        $psi.StandardInputEncoding = $noBom
+    } else {
+        try {
+            $savedInputEncoding = [Console]::InputEncoding
+            [Console]::InputEncoding = $noBom
+        } catch {
+            $savedInputEncoding = $null  # no console: no BOM either
+        }
+    }
+    try {
+        $p = [Diagnostics.Process]::Start($psi)
+    } finally {
+        if ($savedInputEncoding) {
+            try { [Console]::InputEncoding = $savedInputEncoding } catch {}
+        }
+    }
     $outTask = $p.StandardOutput.ReadToEndAsync()
     $errTask = $p.StandardError.ReadToEndAsync()
     if ($Stdin) {
