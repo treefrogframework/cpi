@@ -1,3 +1,8 @@
+#include <version>
+#ifndef __cpp_concepts
+#error "concepts are not supported"
+#endif
+
 #include <iostream>
 #include <type_traits>
 
@@ -21,4 +26,3 @@ int main()
     std::cout << "add(double, double): " << add(e, f) << std::endl; // 3.8
     return 0;
 }
-

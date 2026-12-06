@@ -3,7 +3,13 @@
 # "cpi FILE [ARGS...]", which compiles FILE and runs it, passing ARGS and
 # standard input to the program (see "Executive mode" in README.md).
 #
-# Usage: powershell -ExecutionPolicy Bypass -File tests\test_executive_mode.ps1 [-Cpi path\to\cpi.exe]
+# Usage: powershell -ExecutionPolicy Bypass -File tests\test_executive_mode.ps1 [-Cpi path\to\cpi.exe] [-Skip "NAME..."]
+#
+# The last part runs the sample programs tests\NAME.cpp listed in $samples.
+# A sample that the compiler does not support is skipped: the sample stops
+# itself with '#error "... not supported"' (checking feature test macros
+# such as __cpp_lib_print), or the compiler rejects its CompileOptions.
+# -Skip leaves out samples by name, for a case that can't be caught so.
 #
 # cl.exe need not be on PATH: cpi.exe sets up the MSVC environment itself
 # (vcvarsall.bat, found with vswhere).
@@ -24,7 +30,8 @@
 # without BOM in the ANSI code page and breaks the Japanese strings.
 
 param(
-    [string]$Cpi = (Join-Path $PSScriptRoot '..\cpi.exe')
+    [string]$Cpi = (Join-Path $PSScriptRoot '..\cpi.exe'),
+    [string]$Skip = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -261,6 +268,76 @@ int main(int argc, char *argv[]) { return argc > 1 ? std::atoi(argv[1]) : 0; }
     # The program's exit status is passed on (cpi used to exit with 0).
     $r = Invoke-Cpi @("$work\status.cpp", '3')
     Check 'exit status of the program is returned' ($r.Code -eq 3) "status: $($r.Code)"
+
+
+    #########################################################################
+    ## Sample programs: tests\NAME.cpp ARGS... must exit with status 0
+    #########################################################################
+
+    # The reason if the output of a failed run says the compiler does not
+    # support the sample: an '#error "... not supported"' of the sample, or
+    # the compiler rejecting an option (clang-cl). Otherwise $null.
+    function Get-UnsupportedReason([string]$Out) {
+        if ($Out -match '([^"\n]*not supported|unknown argument[^;\n]*)') {
+            return $matches[1].Trim()
+        }
+        $null
+    }
+
+    # NAME and the arguments passed to the program
+    $samples = @(
+        'helloworld'
+        'sqrt 7'
+        'fibonacci 10'
+        'fibonacci_coroutine 50'
+        'unique_ptr'
+        'optional'
+        'expect 98765'
+        'if_initializer'
+        'ranges'
+        'concept_add'
+        'dgemm'
+        'u8hello'
+        'stacktrace'
+        'import_std'
+        'zip'
+        'switch_statement'
+        'meta'
+        'cpp23_language'
+        'cpp23_ranges'
+        'cpp23_utility'
+        'cpp23_generator'
+        'cpp23_flat_map'
+        'cpp23_mdspan'
+        'cpp26_language'
+        'cpp26_newest'
+    )
+    $skipNames = $Skip -split '\s+' | Where-Object { $_ }
+    $top = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+
+    foreach ($sample in $samples) {
+        $name, $sampleArgs = $sample -split ' '
+        if ($skipNames -contains $name) {
+            Write-Output "SKIP: sample: $name (-Skip)"
+            continue
+        }
+        # Run in the top folder, as from the command line (import_std looks
+        # for the std module there)
+        $r = Invoke-Cpi (@("tests\$name.cpp") + @($sampleArgs | Where-Object { $_ })) -Dir $top -TimeoutSec 300
+        if ($r.Code -ne 0) {
+            $reason = Get-UnsupportedReason $r.Out
+            if ($reason) {
+                Write-Output "SKIP: sample: $name ($reason)"
+                continue
+            }
+        }
+        # The output of cpi (the program's, or the compile errors), then the
+        # result
+        if ($r.Out) {
+            $r.Out -split "`n" | ForEach-Object { "    $_" }
+        }
+        Check "sample: $sample" ($r.Code -eq 0) "status: $($r.Code)"
+    }
 }
 finally {
     Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue

@@ -1,3 +1,8 @@
+#include <version>
+#ifndef __cpp_lib_generator
+#error "std::generator is not supported"
+#endif
+
 #include <generator>
 #include <iostream>
 

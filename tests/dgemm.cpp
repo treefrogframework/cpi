@@ -1,3 +1,8 @@
+#include <version>
+#if !__has_include(<cblas.h>)
+#error "cblas.h (OpenBLAS) is not supported"
+#endif
+
 #include <cblas.h>
 #include <iostream>
 

@@ -54,6 +54,30 @@ expect_not_contains() {  # name, output, unexpected text
     fi
 }
 
+# expect_line name output text: a line of the output is exactly text.
+expect_line() {
+    if grep -qxF -- "$3" <<<"$2"; then
+        echo "PASS: $1"
+    else
+        echo "FAIL: $1"
+        echo "  expected the line: $3"
+        echo "---- output ----"; echo "$2"; echo "----------------"
+        failures=$((failures + 1))
+    fi
+}
+
+# supports MACRO: the compiler (with cpi's settings) defines the feature
+# test macro MACRO, so a check that needs it can run.
+supports() {
+    local f st
+    f=$(mktemp "${TMPDIR:-/tmp}/cpi-feature-XXXXXX")
+    printf '#include <version>\n#if !defined(%s)\n#error unsupported\n#endif\nint main() {}\n' "$1" > "$f"
+    "$CPI" "$f" >/dev/null 2>&1
+    st=$?
+    rm -f "$f"
+    return $st
+}
+
 show=$'.show\n'
 
 
@@ -142,6 +166,42 @@ EOF
 input=${input%$'\n'}   # drop the last newline
 out=$(printf '%s' "$input" | timeout --foreground 30 "$CPI" 2>&1)
 expect_contains     "eof: line without newline"       "$out" "nonl=6"
+
+
+#############################################################################
+# 7. C++23 in interactive mode: the value of the last expression is printed
+#    and the output of std::println is shown. Skipped if the compiler does
+#    not support the feature.
+#############################################################################
+if supports __cpp_explicit_this_parameter; then
+    out=$(run_repl $'auto fib = [](this auto self, int n) -> int { return n < 2 ? n : self(n - 1) + self(n - 2); };\n' \
+                   $'fib(20);\n')
+    expect_line     "c++23: deducing this (recursive lambda)" "$out" "6765"
+else
+    echo "SKIP: c++23: deducing this (recursive lambda)"
+fi
+
+if supports __cpp_lib_ranges_fold; then
+    text paste <<'EOF'
+#include <algorithm>
+#include <functional>
+#include <vector>
+EOF
+    out=$(run_repl "$paste" \
+                   $'std::vector<int> v {100, 20, 3};\n' \
+                   $'std::ranges::fold_left(v, 0, std::plus {});\n')
+    expect_line     "c++23: ranges::fold_left value"         "$out" "123"
+else
+    echo "SKIP: c++23: ranges::fold_left value"
+fi
+
+if supports __cpp_lib_print; then
+    out=$(run_repl $'#include <print>\n' \
+                   $'std::println("hello {}", 23);\n')
+    expect_line     "c++23: std::println"                    "$out" "hello 23"
+else
+    echo "SKIP: c++23: std::println"
+fi
 
 
 echo

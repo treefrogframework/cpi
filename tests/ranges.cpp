@@ -1,3 +1,8 @@
+#include <version>
+#ifndef __cpp_lib_ranges
+#error "ranges are not supported"
+#endif
+
 #include <iostream>
 #include <ranges>
 #include <vector>
@@ -12,4 +17,3 @@ int main()
     std::cout << std::endl;
     return 0;
 }
-

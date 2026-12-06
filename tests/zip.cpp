@@ -1,3 +1,11 @@
+#include <version>
+#ifndef __cpp_lib_ranges_zip
+#error "std::views::zip is not supported"
+#endif
+#ifndef __cpp_lib_print
+#error "std::print is not supported"
+#endif
+
 #include <vector>
 #include <string>
 #include <ranges>

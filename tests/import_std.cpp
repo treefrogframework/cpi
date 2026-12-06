@@ -1,3 +1,8 @@
+#include <version>
+#ifndef __cpp_lib_modules
+#error "import std is not supported"
+#endif
+
 import std;
 
 // delete here if supported by stdlib

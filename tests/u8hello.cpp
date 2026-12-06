@@ -1,3 +1,11 @@
+#include <version>
+#ifndef __cpp_char8_t
+#error "char8_t is not supported"
+#endif
+#ifndef __cpp_lib_print
+#error "std::print is not supported"
+#endif
+
 #include <print>
 #include <string>
 

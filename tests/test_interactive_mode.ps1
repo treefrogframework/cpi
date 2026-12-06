@@ -191,6 +191,16 @@ function Text([string]$s) {
     ($s -replace "`r", '') + "`n"
 }
 
+# Supports MACRO: the compiler (with cpi's settings) defines the feature
+# test macro MACRO, so a check that needs it can run.
+function Supports([string]$Macro) {
+    $f = Join-Path $work 'feature.cpp'
+    Set-Content -Encoding ASCII $f "#include <version>`n#if !defined($Macro)`n#error unsupported`n#endif`nint main() {}"
+    $ErrorActionPreference = 'Continue'  # stderr of a native command must not stop the script
+    & $Cpi $f *> $null
+    $LASTEXITCODE -eq 0
+}
+
 $show = ".show`n"
 
 $work = Join-Path ([IO.Path]::GetTempPath()) ('cpi-test-' + [Guid]::NewGuid().ToString('N'))
@@ -243,6 +253,42 @@ int q = ;
     $out = Invoke-Repl @($paste, $show)
     Expect-Contains    'pasted error: 1st line kept'  $out '  2| int p = 1;'
     Expect-Contains    'pasted error: bad line kept'  $out '  3| int q = ;'
+
+
+    #########################################################################
+    # 4. C++23 in interactive mode: the value of the last expression is
+    #    printed and the output of std::println is shown. Skipped if the
+    #    compiler does not support the feature.
+    #########################################################################
+    if (Supports '__cpp_explicit_this_parameter') {
+        $out = Invoke-Repl @("auto fib = [](this auto self, int n) -> int { return n < 2 ? n : self(n - 1) + self(n - 2); };`n",
+                             "fib(20);`n")
+        Expect-Contains 'c++23: deducing this (recursive lambda)' $out '6765'
+    } else {
+        Write-Output 'SKIP: c++23: deducing this (recursive lambda)'
+    }
+
+    if (Supports '__cpp_lib_ranges_fold') {
+        $paste = Text @'
+#include <algorithm>
+#include <functional>
+#include <vector>
+'@
+        $out = Invoke-Repl @($paste,
+                             "std::vector<int> v {100, 20, 3};`n",
+                             "std::ranges::fold_left(v, 0, std::plus {});`n")
+        Expect-Contains 'c++23: ranges::fold_left value' $out '123'
+    } else {
+        Write-Output 'SKIP: c++23: ranges::fold_left value'
+    }
+
+    if (Supports '__cpp_lib_print') {
+        $out = Invoke-Repl @("#include <print>`n",
+                             "std::println(`"hello {}`", 23);`n")
+        Expect-Contains 'c++23: std::println' $out 'hello 23'
+    } else {
+        Write-Output 'SKIP: c++23: std::println'
+    }
 }
 finally {
     Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue

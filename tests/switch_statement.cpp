@@ -1,3 +1,8 @@
+#include <version>
+#ifndef __cpp_lib_print
+#error "std::print is not supported"
+#endif
+
 #include <iostream>
 #include <vector>
 #include <print>

@@ -24,23 +24,6 @@ jobs:
         env:
           PKG_CONFIG_PATH: /opt/homebrew/opt/openblas/lib/pkgconfig
         run: |
-          ./cpi tests/helloworld.cpp
-          ./cpi tests/sqrt.cpp 7
-          ./cpi tests/fibonacci.cpp 10
-          # ./cpi tests/fibonacci_coroutine.cpp 50
-          ./cpi tests/unique_ptr.cpp
-          ./cpi tests/optional.cpp
-          ./cpi tests/expect.cpp 98765
-          ./cpi tests/if_initializer.cpp
-          ./cpi tests/dgemm.cpp
-          ./cpi tests/u8hello.cpp
-          # ./cpi tests/stacktrace.cpp
-          # ./cpi tests/import_std.cpp
-          ./cpi tests/zip.cpp
-          ./cpi tests/switch_statement.cpp
-          # ./cpi tests/meta.cpp
-      - name: script_tests
-        run: |
           bash tests/test_executive_mode.sh
           bash tests/test_interactive_mode.sh
       - name: error tests
@@ -66,23 +49,6 @@ jobs:
         env:
           PKG_CONFIG_PATH: /opt/homebrew/opt/openblas/lib/pkgconfig
         run: |
-          ./cpi tests/helloworld.cpp
-          ./cpi tests/sqrt.cpp 7
-          ./cpi tests/fibonacci.cpp 10
-          # ./cpi tests/fibonacci_coroutine.cpp 50
-          ./cpi tests/unique_ptr.cpp
-          ./cpi tests/optional.cpp
-          ./cpi tests/expect.cpp 98765
-          ./cpi tests/if_initializer.cpp
-          ./cpi tests/dgemm.cpp
-          ./cpi tests/u8hello.cpp
-          # ./cpi tests/stacktrace.cpp
-          # ./cpi tests/import_std.cpp
-          ./cpi tests/zip.cpp
-          ./cpi tests/switch_statement.cpp
-          # ./cpi tests/meta.cpp
-      - name: script_tests
-        run: |
           bash tests/test_executive_mode.sh
           bash tests/test_interactive_mode.sh
       - name: error tests
@@ -107,18 +73,6 @@ jobs:
         env:
           PKG_CONFIG_PATH: /opt/homebrew/opt/openblas/lib/pkgconfig
         run: |
-          ./cpi tests/helloworld.cpp
-          ./cpi tests/sqrt.cpp 7
-          ./cpi tests/fibonacci.cpp 10
-          # ./cpi tests/fibonacci_coroutine.cpp 50
-          ./cpi tests/unique_ptr.cpp
-          ./cpi tests/optional.cpp
-          ./cpi tests/expect.cpp 98765
-          ./cpi tests/if_initializer.cpp
-          ./cpi tests/dgemm.cpp
-          # ./cpi tests/u8hello.cpp
-      - name: script_tests
-        run: |
           bash tests/test_executive_mode.sh
           bash tests/test_interactive_mode.sh
       - name: error tests
@@ -140,25 +94,6 @@ jobs:
           qmake6 CONFIG+=release
           make
       - name: tests
-        run: |
-          ./cpi tests/helloworld.cpp
-          ./cpi tests/sqrt.cpp 7
-          ./cpi tests/fibonacci.cpp 10
-          ./cpi tests/fibonacci_coroutine.cpp 50
-          ./cpi tests/unique_ptr.cpp
-          ./cpi tests/optional.cpp
-          ./cpi tests/expect.cpp 98765
-          ./cpi tests/if_initializer.cpp
-          ./cpi tests/ranges.cpp
-          ./cpi tests/concept_add.cpp
-          ./cpi tests/dgemm.cpp
-          ./cpi tests/u8hello.cpp
-          ./cpi tests/stacktrace.cpp
-          # ./cpi tests/import_std.cpp
-          ./cpi tests/zip.cpp
-          ./cpi tests/switch_statement.cpp
-          # ./cpi tests/meta.cpp
-      - name: script_tests
         run: |
           bash tests/test_executive_mode.sh
           bash tests/test_interactive_mode.sh
@@ -182,23 +117,6 @@ jobs:
           make
       - name: tests
         run: |
-          ./cpi tests/helloworld.cpp
-          ./cpi tests/sqrt.cpp 7
-          ./cpi tests/fibonacci.cpp 10
-          ./cpi tests/fibonacci_coroutine.cpp 50
-          ./cpi tests/unique_ptr.cpp
-          ./cpi tests/optional.cpp
-          ./cpi tests/expect.cpp 98765
-          ./cpi tests/if_initializer.cpp
-          ./cpi tests/dgemm.cpp
-          ./cpi tests/u8hello.cpp
-          ./cpi tests/stacktrace.cpp
-          # ./cpi tests/import_std.cpp
-          ./cpi tests/zip.cpp
-          ./cpi tests/switch_statement.cpp
-          # ./cpi tests/meta.cpp
-      - name: script_tests
-        run: |
           bash tests/test_executive_mode.sh
           bash tests/test_interactive_mode.sh
       - name: error tests
@@ -220,19 +138,6 @@ jobs:
           qmake6 CONFIG+=release
           make
       - name: tests
-        run: |
-          ./cpi tests/helloworld.cpp
-          ./cpi tests/sqrt.cpp 7
-          ./cpi tests/fibonacci.cpp 10
-          # ./cpi tests/fibonacci_coroutine.cpp 50
-          ./cpi tests/unique_ptr.cpp
-          ./cpi tests/optional.cpp
-          ./cpi tests/if_initializer.cpp
-          ./cpi tests/ranges.cpp
-          ./cpi tests/concept_add.cpp
-          ./cpi tests/dgemm.cpp
-          # ./cpi tests/u8hello.cpp
-      - name: script_tests
         run: |
           bash tests/test_executive_mode.sh
           bash tests/test_interactive_mode.sh
@@ -268,25 +173,6 @@ jobs:
           call "C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
           cl /std:c++latest /EHsc /nologo /c "%VCToolsInstallDir%modules\std.ixx" || exit /b 1
       - name: tests
-        shell: cmd
-        run: |
-          cpi.exe tests\helloworld.cpp || exit /b 1
-          cpi.exe tests\sqrt.cpp 7 || exit /b 1
-          cpi.exe tests\fibonacci.cpp 10 || exit /b 1
-          cpi.exe tests\fibonacci_coroutine.cpp 50 || exit /b 1
-          cpi.exe tests\unique_ptr.cpp || exit /b 1
-          cpi.exe tests\optional.cpp || exit /b 1
-          cpi.exe tests\expect.cpp 98765 || exit /b 1
-          cpi.exe tests\if_initializer.cpp || exit /b 1
-          cpi.exe tests\ranges.cpp || exit /b 1
-          cpi.exe tests\concept_add.cpp || exit /b 1
-          cpi.exe tests\u8hello.cpp || exit /b 1
-          REM cpi.exe tests\stacktrace.cpp || exit /b 1
-          cpi.exe tests\import_std.cpp || exit /b 1
-          cpi.exe tests\zip.cpp || exit /b 1
-          cpi.exe tests\switch_statement.cpp || exit /b 1
-          REM cpi.exe tests\meta.cpp || exit /b 1
-      - name: script_tests
         shell: cmd
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_executive_mode.ps1 || exit /b 1
@@ -325,22 +211,6 @@ jobs:
       - name: tests
         shell: cmd
         run: |
-          cpi.exe tests\helloworld.cpp || exit /b 1
-          cpi.exe tests\sqrt.cpp 7 || exit /b 1
-          cpi.exe tests\fibonacci.cpp 10 || exit /b 1
-          cpi.exe tests\fibonacci_coroutine.cpp 50 || exit /b 1
-          cpi.exe tests\unique_ptr.cpp || exit /b 1
-          cpi.exe tests\optional.cpp || exit /b 1
-          cpi.exe tests\expect.cpp 98765 || exit /b 1
-          cpi.exe tests\if_initializer.cpp || exit /b 1
-          cpi.exe tests\ranges.cpp || exit /b 1
-          cpi.exe tests\concept_add.cpp || exit /b 1
-          cpi.exe tests\u8hello.cpp || exit /b 1
-          REM cpi.exe tests\zip.cpp || exit /b 1
-          REM cpi.exe tests\switch_statement.cpp || exit /b 1
-      - name: script_tests
-        shell: cmd
-        run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_executive_mode.ps1 || exit /b 1
           powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_interactive_mode.ps1 || exit /b 1
       - name: error tests
@@ -373,22 +243,6 @@ jobs:
           qmake CONFIG+=release
           nmake
       - name: tests
-        shell: cmd
-        run: |
-          cpi.exe tests\helloworld.cpp || exit /b 1
-          cpi.exe tests\sqrt.cpp 7 || exit /b 1
-          cpi.exe tests\fibonacci.cpp 10 || exit /b 1
-          cpi.exe tests\fibonacci_coroutine.cpp 50 || exit /b 1
-          cpi.exe tests\unique_ptr.cpp || exit /b 1
-          cpi.exe tests\optional.cpp || exit /b 1
-          cpi.exe tests\expect.cpp 98765 || exit /b 1
-          cpi.exe tests\if_initializer.cpp || exit /b 1
-          cpi.exe tests\ranges.cpp || exit /b 1
-          cpi.exe tests\concept_add.cpp || exit /b 1
-          cpi.exe tests\u8hello.cpp || exit /b 1
-          REM cpi.exe tests\zip.cpp || exit /b 1
-          REM cpi.exe tests\switch_statement.cpp || exit /b 1
-      - name: script_tests
         shell: cmd
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_executive_mode.ps1 || exit /b 1

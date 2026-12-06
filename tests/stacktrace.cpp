@@ -1,3 +1,8 @@
+#include <version>
+#ifndef __cpp_lib_stacktrace
+#error "std::stacktrace is not supported"
+#endif
+
 #include <print>
 #include <stacktrace>
 

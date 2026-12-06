@@ -1,3 +1,8 @@
+#include <version>
+#ifndef __cpp_impl_reflection
+#error "static reflection is not supported"
+#endif
+
 #include <meta>
 #include <print>
 

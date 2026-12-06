@@ -1,3 +1,11 @@
+#include <version>
+#ifndef __cpp_lib_expected
+#error "std::expected is not supported"
+#endif
+#ifndef __cpp_lib_print
+#error "std::print is not supported"
+#endif
+
 #include <expected>
 #include <string>
 #include <print>

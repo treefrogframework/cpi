@@ -4,7 +4,14 @@
 # passing ARGS and standard input to the program (see "Executive mode" in
 # README.md).
 #
-# Usage: tests/test_executive_mode.sh [path/to/cpi]
+# Usage: tests/test_executive_mode.sh [--skip "NAME..."]
+#
+# The last part runs the sample programs tests/NAME.cpp listed in SAMPLES.
+# A sample that the compiler does not support is skipped: the sample stops
+# itself with '#error "... not supported"' (checking feature test macros
+# such as __cpp_lib_print), or the compiler rejects its CompileOptions.
+# --skip leaves out samples by name, for a case that can't be caught so (it
+# may be given more than once).
 #
 # KNOWN checks are behaviour that is wrong today. They print XFAIL and do
 # not fail the run; when one starts to pass it prints XPASS, so it can be
@@ -12,6 +19,13 @@
 
 BASEDIR=$(pwd)/$(dirname $0)
 CPI=$(realpath "${BASEDIR}/../cpi")
+skip=" "
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --skip) skip="$skip$2 "; shift 2 ;;
+        *) echo "Unknown argument: $1" >&2; exit 2 ;;
+    esac
+done
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 failures=0
@@ -206,6 +220,69 @@ run "$CPI" "$work/status.cpp" 3
 check "exit status of the program is returned" \
       "$([ "$rc" -eq 3 ]; echo $?)" "status: $rc"
 
+
+#############################################################################
+## Sample programs: tests/NAME.cpp ARGS... must exit with status 0
+#############################################################################
+
+# unsupported OUTPUT: the output of a failed run says the compiler does not
+# support the sample: an '#error "... not supported"' of the sample, or the
+# compiler rejecting an option (gcc, clang). Prints the reason.
+unsupported() {
+    local reason
+    reason=$(grep -o -m 1 -E '[^"]*not supported|unrecognized command-line option[^;]*|unknown argument[^;]*' <<<"$1" | head -n 1)
+    [ -n "$reason" ] && echo "$reason"
+}
+
+# NAME and the arguments passed to the program
+SAMPLES=(
+    "helloworld"
+    "sqrt 7"
+    "fibonacci 10"
+    "fibonacci_coroutine 50"
+    "unique_ptr"
+    "optional"
+    "expect 98765"
+    "if_initializer"
+    "ranges"
+    "concept_add"
+    "dgemm"
+    "u8hello"
+    "stacktrace"
+    "import_std"
+    "zip"
+    "switch_statement"
+    "meta"
+    "cpp23_language"
+    "cpp23_ranges"
+    "cpp23_utility"
+    "cpp23_generator"
+    "cpp23_flat_map"
+    "cpp23_mdspan"
+    "cpp26_language"
+    "cpp26_newest"
+)
+
+top="$BASEDIR/.."
+for sample in "${SAMPLES[@]}"; do
+    read -r name args <<<"$sample"
+    if [[ "$skip" == *" $name "* ]]; then
+        echo "SKIP: sample: $name (--skip)"
+        continue
+    fi
+    # run in the top folder, as from the command line (import_std looks for
+    # the std module there)
+    sout=$(cd "$top" && timeout --foreground 300 "$CPI" "tests/$name.cpp" $args 2>&1); src=$?
+    if [ "$src" -ne 0 ] && reason=$(unsupported "$sout"); then
+        echo "SKIP: sample: $name ($reason)"
+        continue
+    fi
+    # the output of cpi (the program's, or the compile errors), then the result
+    if [ -n "$sout" ]; then
+        sed 's/^/    /' <<<"$sout"
+    fi
+    check "sample: $name${args:+ $args}" "$src" "status: $src"
+done
 
 echo
 if [ "$failures" -eq 0 ]; then
