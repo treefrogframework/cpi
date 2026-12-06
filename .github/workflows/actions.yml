@@ -261,6 +261,12 @@ jobs:
           set CL=/MP
           qmake CONFIG+=release
           nmake
+      - name: Build std module
+        shell: cmd
+        run: |
+          REM "import std;" needs std.ifc
+          call "C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          cl /std:c++latest /EHsc /nologo /c "%VCToolsInstallDir%modules\std.ixx" || exit /b 1
       - name: tests
         shell: cmd
         run: |
@@ -275,11 +281,11 @@ jobs:
           cmd /c cpi.bat tests\ranges.cpp || exit /b 1
           cmd /c cpi.bat tests\concept_add.cpp || exit /b 1
           cmd /c cpi.bat tests\u8hello.cpp || exit /b 1
-          rem cmd /c cpi.bat tests\stacktrace.cpp || exit /b 1
+          REM cmd /c cpi.bat tests\stacktrace.cpp || exit /b 1
           cmd /c cpi.bat tests\import_std.cpp || exit /b 1
           cmd /c cpi.bat tests\zip.cpp || exit /b 1
           cmd /c cpi.bat tests\switch_statement.cpp || exit /b 1
-          rem cmd /c cpi.bat tests\meta.cpp || exit /b 1
+          REM cmd /c cpi.bat tests\meta.cpp || exit /b 1
       - name: script_tests
         shell: cmd
         run: |
@@ -330,8 +336,8 @@ jobs:
           cmd /c cpi.bat tests\ranges.cpp || exit /b 1
           cmd /c cpi.bat tests\concept_add.cpp || exit /b 1
           cmd /c cpi.bat tests\u8hello.cpp || exit /b 1
-          rem cmd /c cpi.bat tests\zip.cpp || exit /b 1
-          rem cmd /c cpi.bat tests\switch_statement.cpp || exit /b 1
+          REM cmd /c cpi.bat tests\zip.cpp || exit /b 1
+          REM cmd /c cpi.bat tests\switch_statement.cpp || exit /b 1
       - name: script_tests
         shell: cmd
         run: |
@@ -380,8 +386,8 @@ jobs:
           cmd /c cpi.bat tests\ranges.cpp || exit /b 1
           cmd /c cpi.bat tests\concept_add.cpp || exit /b 1
           cmd /c cpi.bat tests\u8hello.cpp || exit /b 1
-          rem cmd /c cpi.bat tests\zip.cpp || exit /b 1
-          rem cmd /c cpi.bat tests\switch_statement.cpp || exit /b 1
+          REM cmd /c cpi.bat tests\zip.cpp || exit /b 1
+          REM cmd /c cpi.bat tests\switch_statement.cpp || exit /b 1
       - name: script_tests
         shell: cmd
         run: |

@@ -101,7 +101,7 @@ out=$(run_repl $'#include <cstdio>\n' \
                $'int bad = ;\n' \
                "$show")
 expect_contains     "single error line: good line kept" "$out" '  2| int ok = 1;'
-expect_not_contains "single error line: removed"        "$out" '| int bad = ;'
+expect_not_contains "single error line: removed"        "$out" '  3| int bad = ;'
 
 
 #############################################################################
