@@ -76,7 +76,7 @@ bool PtyProcess::start(const QString &program, const QStringList &arguments)
 
         // execvp failed
         std::cerr << "execvp failed" << std::endl;
-        return false;
+        ::_exit(127);
     }
 
     _pid = pid;
@@ -125,14 +125,14 @@ bool PtyProcess::waitForFinished(int msecs)
 
         struct pollfd pfd {
             .fd = _fd,
-            .events = POLL_IN | POLL_HUP | POLL_ERR,
+            .events = POLLIN | POLLHUP | POLLERR,
             .revents = 0
         };
 
         int r = epoll(&pfd, 1, timeout);
 
         if (r > 0) {
-            if (pfd.revents & (POLL_IN | POLL_HUP | POLL_ERR)) {
+            if (pfd.revents & (POLLIN | POLLHUP | POLLERR)) {
                 readFromPty();
             }
 

@@ -23,11 +23,13 @@ const auto endl = Qt::endl;
 
 extern std::unique_ptr<QSettings> conf;
 extern QStringList cppsArgs;
+extern QStringList cpiArgs;
 extern QString aoutName();
 extern std::atomic_bool gQuitRequested;
 extern void resetTerminalMode();
 extern void setTerminalMode(bool enableEcho);
 extern QByteArray readStdInput();
+extern bool isStdInputAtEnd();
 
 
 #ifndef Q_OS_WIN

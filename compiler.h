@@ -13,6 +13,7 @@ public:
     int compileFileAndExecute(const QString &path);
     void printLastCompilationError() const;
     void printContextCompilationError() const;
+    int exitCode() const { return _exitCode; }  // of the program last run
 
     static bool isSetDebugOption();
     static bool isSetQtOption();
@@ -22,7 +23,10 @@ public:
 
 private:
     bool compile(const QString &cc, const QStringList &options, const QString &code);
+    int executeOnPty();
+    int executeWithoutPty();
 
     QString _sourceCode;
     QString _compileError;
+    int _exitCode {0};
 };

@@ -57,7 +57,8 @@ constexpr auto DEFAULT_CONFIG = "[General]\n"
 static QStringList headers, code;
 static int lastLineNumber = 0;  // line number added recently
 std::unique_ptr<QSettings> conf;
-QStringList cppsArgs;
+QStringList cppsArgs;  // arguments for the program
+QStringList cpiArgs;   // cpi's own arguments (up to the file)
 std::atomic_bool gQuitRequested = false;  // For windows
 
 
@@ -137,18 +138,21 @@ static bool isAsciiAt(const QString &s, qsizetype pos)
 }
 
 
-static QString isSetFileOption()
+// Splits the command line at the file: the arguments up to and including it
+// are cpi's own (cpiArgs), the rest are passed to the program (cppsArgs),
+// even ones that start with "-". Returns the file, or empty if none.
+static QString splitArguments()
 {
-    QString ret;
-    for (int i = 1; i < QCoreApplication::arguments().length(); i++) {
-        auto opt = QCoreApplication::arguments()[i];
-        if (!opt.startsWith("-")) {
-            ret = opt;
-            cppsArgs = QCoreApplication::arguments().mid(i + 1);
-            break;
+    const QStringList args = QCoreApplication::arguments();
+    cpiArgs = args;
+    for (int i = 1; i < args.length(); i++) {
+        if (!args[i].startsWith("-")) {
+            cpiArgs = args.mid(0, i + 1);
+            cppsArgs = args.mid(i + 1);
+            return args[i];
         }
     }
-    return ret;
+    return QString();
 }
 
 
@@ -289,6 +293,10 @@ static QString readLine()
             if (gQuitRequested) {
                 return QString();
             }
+            if (isStdInputAtEnd()) {
+                // EOF: return the last line without a newline, then null
+                return line.isEmpty() ? QString() : line;
+            }
             Sleep(50);
             continue;
         }
@@ -340,6 +348,7 @@ static int interpreter()
         QString lines = readLine();
 
         if (lines.isNull()) {
+            print() << endl;  // EOF: don't leave the shell prompt after "cpi> "
             end = true;
             return;
         }
@@ -417,7 +426,8 @@ static int interpreter()
             lastLineNumber = 0;
         }
 
-        if (waitForReadyStdInputRead(20)) {
+        // At EOF stdin always looks readable, so compile now instead
+        if (!isStdInputAtEnd() && waitForReadyStdInputRead(20)) {
             // continue reading
             promptOut.off();
             return;
@@ -431,7 +441,7 @@ static int interpreter()
 
     setTerminalMode(false);
     while (!end && !gQuitRequested) {
-        if (waitForReadyStdInputRead(50)) {
+        if (isStdInputAtEnd() || waitForReadyStdInputRead(50)) {
             readCodeAndCompile();
         }
     }
@@ -450,13 +460,15 @@ int main(int argv, char *argc[])
     QCoreApplication app(argv, argc);
     app.setApplicationVersion(CPI_VERSION_STR);
 
+    const QString file = splitArguments();
+
     QCommandLineParser parser;
     parser.setApplicationDescription("Tiny C++ Interpreter.\nRuns in interactive mode by default.");
     parser.addHelpOption();
     parser.addVersionOption();
     parser.addPositionalArgument("file", "File to compile.", "[file]");
     parser.addPositionalArgument("-", "Reads from stdin.", "[-]");
-    parser.process(app);
+    parser.process(cpiArgs);  // the program's arguments are not cpi's options
 
 #if (defined Q_OS_WIN) || (defined Q_OS_DARWIN)
     conf = std::make_unique<QSettings>(QSettings::IniFormat, QSettings::UserScope, "cpi/cpi");
@@ -485,7 +497,7 @@ int main(int argv, char *argc[])
     try {
         Compiler compiler;
 
-        if (QString file = isSetFileOption(); !file.isEmpty()) {
+        if (!file.isEmpty()) {
             if (!QFileInfo(file).exists()) {
                 print() << "No such file, " << file << endl;
                 return 1;
@@ -494,8 +506,10 @@ int main(int argv, char *argc[])
             ret = compiler.compileFileAndExecute(file);
             if (ret) {
                 compiler.printLastCompilationError();
+            } else {
+                ret = compiler.exitCode();  // pass on the program's exit code
             }
-        } else if (QCoreApplication::arguments().contains("-")) {  // Check pipe option
+        } else if (cpiArgs.contains("-")) {  // Check pipe option
             QString src;
             QTextStream tsstdin(stdin);
 #if QT_VERSION >= 0x060000
@@ -508,6 +522,8 @@ int main(int argv, char *argc[])
             ret = compiler.compileAndExecute(src);
             if (ret) {
                 compiler.printLastCompilationError();
+            } else {
+                ret = compiler.exitCode();  // pass on the program's exit code
             }
         } else {
             // Check compiler

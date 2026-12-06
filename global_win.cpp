@@ -80,3 +80,9 @@ QByteArray readStdInput()
 
     return input;
 }
+
+
+bool isStdInputAtEnd()
+{
+    return false;  // console input has no EOF here
+}

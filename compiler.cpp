@@ -153,6 +153,30 @@ bool Compiler::compile(const QString &cc, const QStringList &options, const QStr
 }
 
 
+// Whether stdin / stdout is a terminal (a console on Windows), not a pipe,
+// a file or NUL.
+static bool stdinIsTerminal()
+{
+#ifdef Q_OS_WIN
+    DWORD mode;
+    return GetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), &mode);
+#else
+    return isatty(STDIN_FILENO);
+#endif
+}
+
+
+static bool stdoutIsTerminal()
+{
+#ifdef Q_OS_WIN
+    DWORD mode;
+    return GetConsoleMode(GetStdHandle(STD_OUTPUT_HANDLE), &mode);
+#else
+    return isatty(STDOUT_FILENO);
+#endif
+}
+
+
 int Compiler::compileAndExecute(const QString &cc, const QStringList &options, const QString &src)
 {
     QStringList ccOpts;
@@ -192,66 +216,122 @@ int Compiler::compileAndExecute(const QString &cc, const QStringList &options, c
     bool cpl = compile(cc, ccOpts, src);
     if (cpl) {
         // Executes the binary
-        PtyProcess exe;
-        exe.start(aoutName(), cppsArgs);
-
-#ifdef Q_OS_WIN
-        setTerminalMode(false);
-        HANDLE stdinHandle = GetStdHandle(STD_INPUT_HANDLE);
-        QWinEventNotifier notifier(stdinHandle);
-        QObject::connect(&notifier, &QWinEventNotifier::activated, [&]() {
-            notifier.setEnabled(false);
-            auto input = readStdInput();
-            if (!input.isEmpty()) {
-                exe.write(input);
-            }
-            notifier.setEnabled(true);
-        });
-#else
-        setTerminalMode(false);
-        QSocketNotifier notifier(STDIN_FILENO, QSocketNotifier::Read);
-        QObject::connect(&notifier, &QSocketNotifier::activated, [&]() {
-            notifier.setEnabled(false);
-            auto input = readStdInput();
-            if (!input.isEmpty()) {
-                exe.write(input);
-            }
-            notifier.setEnabled(true);
-        });
-#endif
-
-        while (!exe.waitForFinished(50)) {
-            auto exeout = exe.readAll();
-            if (!exeout.isEmpty()) {
-                // stdout raw data
-                std::cout.write(exeout.constData(), exeout.size());
-                std::cout.flush();
-            }
-
-            if (exe.state() != QProcess::Running) {
-                break;
-            }
-
-#ifdef Q_OS_WIN
-            if (gQuitRequested) {
-                exe.kill();
-                break;
-            }
-#endif
-
-            qApp->processEvents();
-        }
-
-        // stdout raw data
-        QByteArray rest = exe.readAll();
-        if (!rest.isEmpty()) {
-            std::cout.write(rest.constData(), rest.size());
-            std::cout.flush();
+        if (!stdinIsTerminal() || !stdoutIsTerminal()) {
+            _exitCode = executeWithoutPty();
+        } else {
+            _exitCode = executeOnPty();
         }
     }
 
     QFile::remove(aoutName());
     return cpl ? 0 : 1;
+}
+
+
+// Runs the program on a pseudo terminal, passing stdin on to it and its
+// output to stdout. Returns its exit code.
+int Compiler::executeOnPty()
+{
+    PtyProcess exe;
+    int exitCode = -1;
+    QObject::connect(&exe, &PtyProcess::finished, [&](int code) { exitCode = code; });
+    exe.start(aoutName(), cppsArgs);
+
+#ifdef Q_OS_WIN
+    setTerminalMode(false);
+    HANDLE stdinHandle = GetStdHandle(STD_INPUT_HANDLE);
+    QWinEventNotifier notifier(stdinHandle);
+    QObject::connect(&notifier, &QWinEventNotifier::activated, [&]() {
+        notifier.setEnabled(false);
+        auto input = readStdInput();
+        if (!input.isEmpty()) {
+            exe.write(input);
+        }
+        notifier.setEnabled(true);
+    });
+#else
+    setTerminalMode(false);
+    QSocketNotifier notifier(STDIN_FILENO, QSocketNotifier::Read);
+    bool atLineStart = true;  // last byte passed on was '\n' (or none yet)
+    QObject::connect(&notifier, &QSocketNotifier::activated, [&]() {
+        notifier.setEnabled(false);
+        auto input = readStdInput();
+        if (!input.isEmpty()) {
+            exe.write(input);
+            atLineStart = input.endsWith('\n');
+        }
+        if (isStdInputAtEnd()) {
+            // Pass EOF on to the program: on the PTY that is the EOF
+            // character (Ctrl-D). After a line without '\n' the first one
+            // only sends that line, so a second one is needed.
+            exe.write(atLineStart ? "\x04" : "\x04\x04");
+            return;  // stdin stays readable at EOF: keep the notifier off
+        }
+        notifier.setEnabled(true);
+    });
+#endif
+
+    while (!exe.waitForFinished(50)) {
+        auto exeout = exe.readAll();
+        if (!exeout.isEmpty()) {
+            // stdout raw data
+            std::cout.write(exeout.constData(), exeout.size());
+            std::cout.flush();
+        }
+
+        if (exe.state() != QProcess::Running) {
+            break;
+        }
+
+#ifdef Q_OS_WIN
+        if (gQuitRequested) {
+            exe.kill();
+            break;
+        }
+#endif
+
+        qApp->processEvents();
+    }
+
+    // stdout raw data
+    QByteArray rest = exe.readAll();
+    if (!rest.isEmpty()) {
+        std::cout.write(rest.constData(), rest.size());
+        std::cout.flush();
+    }
+    return exitCode;
+}
+
+
+// Runs the program on cpi's own stdin, stdout and stderr, for when they are
+// not a terminal (pipes, files). Unlike on a pseudo terminal (PTY, or the
+// pseudo console on Windows) the input is not echoed, "\n" stays "\n",
+// lines have no length limit, EOF reaches the program and no escape
+// sequences are added. Returns its exit code (on Unix 128 + signal number
+// if killed).
+int Compiler::executeWithoutPty()
+{
+    // the program writes to the same stdout: write out what cpi has buffered
+    print().flush();
+    std::cout.flush();
+    std::fflush(stdout);
+
+    QProcess exe;
+    exe.setProcessChannelMode(QProcess::ForwardedChannels);
+    exe.setInputChannelMode(QProcess::ForwardedInputChannel);
+    exe.start(aoutName(), cppsArgs);
+    if (!exe.waitForStarted(-1)) {
+        print() << "Failed to execute " << aoutName() << endl;
+        return 127;
+    }
+    exe.waitForFinished(-1);
+
+#ifndef Q_OS_WIN
+    if (exe.exitStatus() == QProcess::CrashExit) {
+        return 128 + exe.exitCode();  // Qt gives the signal number here
+    }
+#endif
+    return exe.exitCode();  // on Windows also the exception code of a crash
 }
 
 
@@ -343,13 +423,13 @@ int Compiler::compileFileAndExecute(const QString &path)
 
 bool Compiler::isSetDebugOption()
 {
-    return QCoreApplication::arguments().contains("-debug");
+    return cpiArgs.contains("-debug");
 }
 
 
 bool Compiler::isSetQtOption()
 {
-    return QCoreApplication::arguments().contains("-qt");
+    return cpiArgs.contains("-qt");
 }
 
 

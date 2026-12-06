@@ -6,6 +6,7 @@
 #include <thread>
 
 static termios origtio = {};
+static bool stdinAtEnd = false;  // EOF reached on stdin
 
 
 void resetTerminalMode()
@@ -65,12 +66,20 @@ QByteArray readStdInput()
         }
 
         if (!(pfd.revents & POLLIN)) {
+            if (pfd.revents & POLLHUP) {
+                stdinAtEnd = true;  // writer closed, no data left
+            }
             break;
         }
 
         ssize_t n = eread(fd, buf, sizeof(buf));
 
-        if (n <= 0) {
+        if (n == 0) {
+            stdinAtEnd = true;  // EOF
+            break;
+        }
+
+        if (n < 0) {
             break;
         }
 
@@ -78,6 +87,12 @@ QByteArray readStdInput()
     }
 
     return bytes;
+}
+
+
+bool isStdInputAtEnd()
+{
+    return stdinAtEnd;
 }
 
 
