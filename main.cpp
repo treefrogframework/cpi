@@ -26,19 +26,6 @@ constexpr auto DEFAULT_CONFIG = "[General]\n"
                                 "LDFLAGS=\n"
                                 "COMMON_INCLUDES=\n";
 #else
-#if QT_VERSION < 0x060000
-constexpr auto DEFAULT_CONFIG = "[General]\n"
-                                "### Example option for Qt5\n"
-                                "#CXX=%1\n"
-                                "#CXXFLAGS=-pipe -std=c++14 -D_REENTRANT -I/usr/include/qt5\n"
-                                "#LDFLAGS=-lQt5Core\n"
-                                "#COMMON_INCLUDES=\n"
-                                "\n"
-                                "CXX=\n"
-                                "CXXFLAGS=-pipe -std=c++14 -D_REENTRANT\n"
-                                "LDFLAGS=\n"
-                                "COMMON_INCLUDES=\n";
-#else
 constexpr auto DEFAULT_CONFIG = "[General]\n"
                                 "### Example option for Qt6\n"
                                 "#CXX=\n"
@@ -50,7 +37,6 @@ constexpr auto DEFAULT_CONFIG = "[General]\n"
                                 "CXXFLAGS=-pipe -std=c++2b -D_REENTRANT\n"
                                 "LDFLAGS=\n"
                                 "COMMON_INCLUDES=\n";
-#endif
 #endif
 
 // Entered headers and code
@@ -175,7 +161,7 @@ static void showConfigs(const QSettings &conf)
 
     for (auto &key : conf.allKeys()) {
         if (confkeys.contains(key))
-            printf("%s=%s\n", qUtf8Printable(key), qUtf8Printable(conf.value(key).toString()));
+            print() << key << "=" << conf.value(key).toString() << "\n";
     }
 }
 
@@ -213,14 +199,18 @@ static void deleteLines(const std::list<int> &numbers)
 static void showCode()
 {
     int num = 1;
+    auto printLine = [&](const QString &line) {
+        print() << QString::number(num++).rightJustified(3) << "| " << line << "\n";
+    };
+
     if (!headers.isEmpty()) {
-        for (int i = 0; i < headers.count(); ++i) {
-            printf("%3d| %s\n", num++, qUtf8Printable(headers.at(i)));
+        for (const auto &line : headers) {
+            printLine(line);
         }
-        printf("    --------------------\n");
+        print() << "    --------------------\n";
     }
-    for (int i = 0; i < code.count(); ++i) {
-        printf("%3d| %s\n", num++, qUtf8Printable(code.at(i)));
+    for (const auto &line : code) {
+        printLine(line);
     }
 }
 
@@ -306,13 +296,12 @@ static QString readLine()
             if (line.size() > 0) {
                 int d = isAsciiAt(line, line.size() - 1) ? 1 : 2;
                 for (int i = 0; i < d; i++) {
-                    std::cout << "\b \b" << std::flush;
+                    print().writeRaw("\b \b");
                 }
                 line.chop(1);
             }
         } else {
-            std::cout.write(str.constData(), str.size());
-            std::cout.flush();
+            print().writeRaw(str);
 
             line += QString::fromUtf8(str);
             if (str.endsWith('\n')) {
@@ -451,14 +440,14 @@ static int interpreter()
 }
 
 
-int main(int argv, char *argc[])
+int main(int argc, char *argv[])
 {
 #ifdef Q_OS_WIN
     SetConsoleCP(CP_UTF8);
     SetConsoleOutputCP(CP_UTF8);
 #endif
 
-    QCoreApplication app(argv, argc);
+    QCoreApplication app(argc, argv);
     app.setApplicationVersion(CPI_VERSION_STR);
 
     const QString file = splitArguments();
@@ -511,13 +500,11 @@ int main(int argv, char *argc[])
                 ret = compiler.exitCode();  // pass on the program's exit code
             }
         } else if (cpiArgs.contains("-")) {  // Check pipe option
-            QString src;
-            QTextStream tsstdin(stdin);
-#if QT_VERSION >= 0x060000
-            tsstdin.setEncoding(QStringConverter::System);
-#endif
-            while (!tsstdin.atEnd()) {
-                src += tsstdin.readAll();
+            // Read as bytes and passed on as is (see Compiler::compile())
+            QByteArray src;
+            QFile in;
+            if (in.open(stdin, QIODevice::ReadOnly)) {
+                src = in.readAll();
             }
 
             ret = compiler.compileAndExecute(src);

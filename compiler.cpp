@@ -2,6 +2,7 @@
 #include "global.h"
 #include "print.h"
 #include <QtCore/QtCore>
+#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 #ifdef Q_OS_WIN
@@ -42,18 +43,6 @@ static QString searchPath(const QString &command)
     }
     return path;
 };
-
-
-// Splits options at spaces like a shell command line: a quoted part, such
-// as "-IC:/Program Files/include", stays one option (quotes removed).
-static QStringList splitOptions(const QString &options)
-{
-#if QT_VERSION >= 0x050F00
-    return QProcess::splitCommand(options);
-#else
-    return options.split(" ", SkipEmptyParts);
-#endif
-}
 
 
 QString Compiler::cxx()
@@ -117,7 +106,10 @@ Compiler::~Compiler()
 }
 
 
-bool Compiler::compile(const QString &cc, const QStringList &options, const QString &code)
+// The source code is passed to the compiler as bytes, as is: no conversion
+// between character encodings, which could break characters that the
+// local 8-bit code page (on Windows the ANSI code page) does not have.
+bool Compiler::compile(const QString &cc, const QStringList &options, const QByteArray &code)
 {
     _compileError.clear();
     _sourceCode = code.trimmed();
@@ -127,7 +119,7 @@ bool Compiler::compile(const QString &cc, const QStringList &options, const QStr
     QFile objtemp(QDir::tempPath() + QDir::separator() + "cpisource" + QString::number(QCoreApplication::applicationPid()) + ".obj");
     QFile temp(QDir::tempPath() + QDir::separator() + "cpisource" + QString::number(QCoreApplication::applicationPid()) + ".cpp");
     if (temp.open(QIODevice::ReadWrite | QIODevice::Truncate)) {
-        temp.write(qPrintable(_sourceCode));
+        temp.write(_sourceCode);
         temp.close();
     }
     ccOptions << "-Fo" + objtemp.fileName();
@@ -137,7 +129,7 @@ bool Compiler::compile(const QString &cc, const QStringList &options, const QStr
     if (isSetDebugOption()) {
         QFile file("dummy.cpp");
         if (file.open(QIODevice::ReadWrite | QIODevice::Truncate)) {
-            file.write(qPrintable(_sourceCode));
+            file.write(_sourceCode);
             file.close();
         }
     }
@@ -153,7 +145,7 @@ bool Compiler::compile(const QString &cc, const QStringList &options, const QStr
     objtemp.remove();
     temp.remove();
 #else
-    compileProc.write(_sourceCode.toLocal8Bit());
+    compileProc.write(_sourceCode);
     compileProc.waitForBytesWritten();
     compileProc.closeWriteChannel();
     compileProc.waitForFinished();
@@ -189,7 +181,7 @@ static bool stdoutIsTerminal()
 }
 
 
-int Compiler::compileAndExecute(const QString &cc, const QStringList &options, const QString &src)
+int Compiler::compileAndExecute(const QString &cc, const QStringList &options, const QByteArray &src)
 {
     QStringList ccOpts;
     QStringList linkOpts;
@@ -286,9 +278,7 @@ int Compiler::executeOnPty()
     while (!exe.waitForFinished(50)) {
         auto exeout = exe.readAll();
         if (!exeout.isEmpty()) {
-            // stdout raw data
-            std::cout.write(exeout.constData(), exeout.size());
-            std::cout.flush();
+            print().writeRaw(exeout);  // stdout raw data
         }
 
         if (exe.state() != QProcess::Running) {
@@ -308,8 +298,7 @@ int Compiler::executeOnPty()
     // stdout raw data
     QByteArray rest = exe.readAll();
     if (!rest.isEmpty()) {
-        std::cout.write(rest.constData(), rest.size());
-        std::cout.flush();
+        print().writeRaw(rest);
     }
     return exitCode;
 }
@@ -324,9 +313,7 @@ int Compiler::executeOnPty()
 int Compiler::executeWithoutPty()
 {
     // the program writes to the same stdout: write out what cpi has buffered
-    print().flush();
-    std::cout.flush();
-    std::fflush(stdout);
+    print().writeRaw(QByteArray());
 
     QProcess exe;
     exe.setProcessChannelMode(QProcess::ForwardedChannels);
@@ -347,10 +334,59 @@ int Compiler::executeWithoutPty()
 }
 
 
+// Decodes bytes as UTF-8, or in the local 8-bit encoding if they are not
+// valid UTF-8 (e.g. a Shift_JIS file on Japanese Windows).
+static QString decodeText(const QByteArray &bytes)
+{
+    QStringDecoder utf8(QStringDecoder::Utf8);
+    QString text = utf8.decode(bytes);
+
+    if (!utf8.hasError()) {
+        return text;
+    }
+
+    return QString::fromLocal8Bit(bytes);
+}
+
+
+// Whether cc is MSVC's compiler or a compatible one (cl.exe, clang-cl.exe).
+static bool isMsvcCompiler(const QString &cc)
+{
+    const QString name = QFileInfo(cc).completeBaseName().toLower();
+    return name == "cl" || name == "clang-cl";
+}
+
+
+// Compiles code entered in interactive mode, which is read as UTF-8, and
+// runs it. The code is passed on in UTF-8.
 int Compiler::compileAndExecute(const QString &src)
 {
-    auto opts = splitOptions(cxxflags());
-    opts << splitOptions(ldflags());
+    const QString cc = cxx();
+    auto opts = QProcess::splitCommand(cxxflags());
+    opts << QProcess::splitCommand(ldflags());
+
+    if (isMsvcCompiler(cc)) {
+        // MSVC reads a source file without BOM in the ANSI code page: tell it
+        // the code is UTF-8, unless the settings already give the encoding.
+        static const QRegularExpression charsetOpt("^[/-](utf-8|source-charset:|execution-charset:)",
+            QRegularExpression::CaseInsensitiveOption);
+        bool hasCharset = std::any_of(opts.cbegin(), opts.cend(), [](const QString &op) {
+            return charsetOpt.match(op).hasMatch();
+        });
+        if (!hasCharset) {
+            opts << "/utf-8";
+        }
+    }
+    return compileAndExecute(cc, opts, src.toUtf8());
+}
+
+
+// Compiles source code given as bytes (from a file or a pipe) and runs it.
+// The bytes reach the compiler as they are, in whatever encoding they are.
+int Compiler::compileAndExecute(const QByteArray &src)
+{
+    auto opts = QProcess::splitCommand(cxxflags());
+    opts << QProcess::splitCommand(ldflags());
     return compileAndExecute(cxx(), opts, src);
 }
 
@@ -363,20 +399,17 @@ int Compiler::compileFileAndExecute(const QString &path)
         return 1;
     }
 
-    QTextStream ts(&srcFile);
-#if QT_VERSION >= 0x060000
-    ts.setEncoding(QStringConverter::System);
-#endif
-    QString src = ts.readLine().trimmed();  // read first line
-
-    if (src.startsWith("#!")) {  // check shebang
-        src = ts.readAll();
-    } else {
-        src += "\n";
-        src += ts.readAll();
+    // Kept as bytes: see compile()
+    QByteArray bytes = srcFile.readAll();
+    if (bytes.startsWith("#!")) {  // check shebang
+        int eol = bytes.indexOf('\n');
+        bytes = (eol < 0) ? QByteArray() : bytes.mid(eol + 1);
     }
 
-    auto opts = splitOptions(cxxflags());
+    // Text only to find the options in the comments below
+    const QString src = decodeText(bytes);
+
+    auto opts = QProcess::splitCommand(cxxflags());
     const QRegularExpression re("//\\s*CompileOptions\\s*:([^\n]*)", QRegularExpression::CaseInsensitiveOption);
     auto match = re.match(src);
 
@@ -393,7 +426,7 @@ int Compiler::compileFileAndExecute(const QString &path)
                 int len = matchcs.capturedLength(0);
                 options = options.remove(pos, len);
 
-                auto cmd = splitOptions(matchcs.captured(1));  // Matched text
+                auto cmd = QProcess::splitCommand(matchcs.captured(1));  // Matched text
                 if (!cmd.isEmpty()) {
                     QProcess shproc;
                     auto cmdpath = searchPath(cmd[0]);
@@ -415,7 +448,7 @@ int Compiler::compileFileAndExecute(const QString &path)
             }
         }
         //qDebug() << "CompileOptions: " << options;
-        opts << splitOptions(options);  // compile options
+        opts << QProcess::splitCommand(options);  // compile options
     }
 
     const QRegularExpression reCxx("//\\s*CXX\\s*:([^\n]*)");
@@ -429,7 +462,7 @@ int Compiler::compileFileAndExecute(const QString &path)
         cxxCmd = cxx();  // cxx command
     }
 
-    return compileAndExecute(cxxCmd, opts, src);
+    return compileAndExecute(cxxCmd, opts, bytes);
 }
 
 

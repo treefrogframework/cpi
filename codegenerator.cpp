@@ -57,11 +57,7 @@
 
 #define QT_INIT                                                         \
     "  QTextCodec *codec = QTextCodec::codecForName(\"UTF-8\");\n"      \
-    "  QTextCodec::setCodecForLocale(codec);\n"                         \
-    "#if QT_VERSION < 0x050000\n"                                       \
-    "  QTextCodec::setCodecForTr(codec);\n"                             \
-    "  QTextCodec::setCodecForCStrings(codec);\n"                       \
-    "#endif\n"
+    "  QTextCodec::setCodecForLocale(codec);\n"
 
 #define QT_PARSE                                                        \
     "  else PRINT_IF(qint64)\n"                                         \

@@ -8,8 +8,9 @@ public:
     Compiler();
     ~Compiler();
 
-    int compileAndExecute(const QString &cc, const QStringList &options, const QString &src);
+    int compileAndExecute(const QString &cc, const QStringList &options, const QByteArray &src);
     int compileAndExecute(const QString &src);
+    int compileAndExecute(const QByteArray &src);
     int compileFileAndExecute(const QString &path);
     void printLastCompilationError() const;
     void printContextCompilationError() const;
@@ -22,11 +23,11 @@ public:
     static QString ldflags();
 
 private:
-    bool compile(const QString &cc, const QStringList &options, const QString &code);
+    bool compile(const QString &cc, const QStringList &options, const QByteArray &code);
     int executeOnPty();
     int executeWithoutPty();
 
-    QString _sourceCode;
+    QByteArray _sourceCode;
     QString _compileError;
     int _exitCode {0};
 };

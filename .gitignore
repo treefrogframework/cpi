@@ -1,3 +1,18 @@
 *.o
 *~
 Makefile
+
+# build outputs
+/cpi
+/cpi.exe
+.qmake.stash
+moc_*.cpp
+moc_predefs.h
+*.obj
+gcm.cache/
+
+# runs and crashes
+a.out
+core
+core.*
+make.log
