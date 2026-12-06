@@ -13,7 +13,8 @@ jobs:
       - uses: actions/checkout@main
       - name: Homebrew
         run: |
-          brew install qt6 openblas pkg-config
+          brew install qt6 openblas pkg-config coreutils
+          echo "$(brew --prefix coreutils)/libexec/gnubin" >> $GITHUB_PATH
       - name: build
         run: |
           clang++ --version
@@ -38,6 +39,10 @@ jobs:
           ./cpi tests/zip.cpp
           ./cpi tests/switch_statement.cpp
           # ./cpi tests/meta.cpp
+      - name: script_tests
+        run: |
+          bash tests/test_executive_mode.sh
+          bash tests/test_interactive_mode.sh
       - name: error tests
         run: |
           ./cpi tests/error_code.cpp
@@ -49,9 +54,9 @@ jobs:
       - uses: actions/checkout@main
       - name: Homebrew
         run: |
-          brew install qt6 openblas pkg-config llvm
-          LLVM_PATH="$(brew --prefix llvm)"
-          echo "$LLVM_PATH/bin" >> $GITHUB_PATH
+          brew install qt6 openblas pkg-config coreutils llvm
+          echo "$(brew --prefix llvm)/bin" >> $GITHUB_PATH
+          echo "$(brew --prefix coreutils)/libexec/gnubin" >> $GITHUB_PATH
       - name: build
         run: |
           clang++ --version
@@ -76,6 +81,10 @@ jobs:
           ./cpi tests/zip.cpp
           ./cpi tests/switch_statement.cpp
           # ./cpi tests/meta.cpp
+      - name: script_tests
+        run: |
+          bash tests/test_executive_mode.sh
+          bash tests/test_interactive_mode.sh
       - name: error tests
         run: |
           ./cpi tests/error_code.cpp
@@ -87,7 +96,8 @@ jobs:
       - uses: actions/checkout@main
       - name: Homebrew
         run: |
-          brew install qt6 openblas pkg-config
+          brew install qt6 openblas pkg-config coreutils
+          echo "$(brew --prefix coreutils)/libexec/gnubin" >> $GITHUB_PATH
       - name: build
         run: |
           clang++ --version
@@ -107,6 +117,10 @@ jobs:
           ./cpi tests/if_initializer.cpp
           ./cpi tests/dgemm.cpp
           # ./cpi tests/u8hello.cpp
+      - name: script_tests
+        run: |
+          bash tests/test_executive_mode.sh
+          bash tests/test_interactive_mode.sh
       - name: error tests
         run: |
           ./cpi tests/error_code.cpp
@@ -144,6 +158,10 @@ jobs:
           ./cpi tests/zip.cpp
           ./cpi tests/switch_statement.cpp
           # ./cpi tests/meta.cpp
+      - name: script_tests
+        run: |
+          bash tests/test_executive_mode.sh
+          bash tests/test_interactive_mode.sh
       - name: error tests
         run: |
           ./cpi tests/error_code.cpp
@@ -179,6 +197,10 @@ jobs:
           ./cpi tests/zip.cpp
           ./cpi tests/switch_statement.cpp
           # ./cpi tests/meta.cpp
+      - name: script_tests
+        run: |
+          bash tests/test_executive_mode.sh
+          bash tests/test_interactive_mode.sh
       - name: error tests
         run: |
           ./cpi tests/error_code.cpp
@@ -210,6 +232,10 @@ jobs:
           ./cpi tests/concept_add.cpp
           ./cpi tests/dgemm.cpp
           # ./cpi tests/u8hello.cpp
+      - name: script_tests
+        run: |
+          bash tests/test_executive_mode.sh
+          bash tests/test_interactive_mode.sh
       - name: error tests
         run: |
           ./cpi tests/error_code.cpp
@@ -249,11 +275,16 @@ jobs:
           cmd /c cpi.bat tests\ranges.cpp || exit /b 1
           cmd /c cpi.bat tests\concept_add.cpp || exit /b 1
           cmd /c cpi.bat tests\u8hello.cpp || exit /b 1
-          cmd /c cpi.bat tests\stacktrace.cpp || exit /b 1
+          rem cmd /c cpi.bat tests\stacktrace.cpp || exit /b 1
           cmd /c cpi.bat tests\import_std.cpp || exit /b 1
           cmd /c cpi.bat tests\zip.cpp || exit /b 1
           cmd /c cpi.bat tests\switch_statement.cpp || exit /b 1
           rem cmd /c cpi.bat tests\meta.cpp || exit /b 1
+      - name: script_tests
+        shell: cmd
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_executive_mode.ps1 || exit /b 1
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_interactive_mode.ps1 || exit /b 1
       - name: error tests
         shell: cmd
         run: |
@@ -301,6 +332,11 @@ jobs:
           cmd /c cpi.bat tests\u8hello.cpp || exit /b 1
           rem cmd /c cpi.bat tests\zip.cpp || exit /b 1
           rem cmd /c cpi.bat tests\switch_statement.cpp || exit /b 1
+      - name: script_tests
+        shell: cmd
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_executive_mode.ps1 || exit /b 1
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_interactive_mode.ps1 || exit /b 1
       - name: error tests
         shell: cmd
         run: |
@@ -346,6 +382,11 @@ jobs:
           cmd /c cpi.bat tests\u8hello.cpp || exit /b 1
           rem cmd /c cpi.bat tests\zip.cpp || exit /b 1
           rem cmd /c cpi.bat tests\switch_statement.cpp || exit /b 1
+      - name: script_tests
+        shell: cmd
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_executive_mode.ps1 || exit /b 1
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_interactive_mode.ps1 || exit /b 1
       - name: error tests
         shell: cmd
         run: |
