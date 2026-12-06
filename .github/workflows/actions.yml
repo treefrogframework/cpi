@@ -270,22 +270,22 @@ jobs:
       - name: tests
         shell: cmd
         run: |
-          cmd /c cpi.bat tests\helloworld.cpp || exit /b 1
-          cmd /c cpi.bat tests\sqrt.cpp 7 || exit /b 1
-          cmd /c cpi.bat tests\fibonacci.cpp 10 || exit /b 1
-          cmd /c cpi.bat tests\fibonacci_coroutine.cpp 50 || exit /b 1
-          cmd /c cpi.bat tests\unique_ptr.cpp || exit /b 1
-          cmd /c cpi.bat tests\optional.cpp || exit /b 1
-          cmd /c cpi.bat tests\expect.cpp 98765 || exit /b 1
-          cmd /c cpi.bat tests\if_initializer.cpp || exit /b 1
-          cmd /c cpi.bat tests\ranges.cpp || exit /b 1
-          cmd /c cpi.bat tests\concept_add.cpp || exit /b 1
-          cmd /c cpi.bat tests\u8hello.cpp || exit /b 1
-          REM cmd /c cpi.bat tests\stacktrace.cpp || exit /b 1
-          cmd /c cpi.bat tests\import_std.cpp || exit /b 1
-          cmd /c cpi.bat tests\zip.cpp || exit /b 1
-          cmd /c cpi.bat tests\switch_statement.cpp || exit /b 1
-          REM cmd /c cpi.bat tests\meta.cpp || exit /b 1
+          cpi.exe tests\helloworld.cpp || exit /b 1
+          cpi.exe tests\sqrt.cpp 7 || exit /b 1
+          cpi.exe tests\fibonacci.cpp 10 || exit /b 1
+          cpi.exe tests\fibonacci_coroutine.cpp 50 || exit /b 1
+          cpi.exe tests\unique_ptr.cpp || exit /b 1
+          cpi.exe tests\optional.cpp || exit /b 1
+          cpi.exe tests\expect.cpp 98765 || exit /b 1
+          cpi.exe tests\if_initializer.cpp || exit /b 1
+          cpi.exe tests\ranges.cpp || exit /b 1
+          cpi.exe tests\concept_add.cpp || exit /b 1
+          cpi.exe tests\u8hello.cpp || exit /b 1
+          REM cpi.exe tests\stacktrace.cpp || exit /b 1
+          cpi.exe tests\import_std.cpp || exit /b 1
+          cpi.exe tests\zip.cpp || exit /b 1
+          cpi.exe tests\switch_statement.cpp || exit /b 1
+          REM cpi.exe tests\meta.cpp || exit /b 1
       - name: script_tests
         shell: cmd
         run: |
@@ -294,7 +294,7 @@ jobs:
       - name: error tests
         shell: cmd
         run: |
-          cmd /c cpi.bat tests\error_code.cpp || exit /b 1
+          cpi.exe tests\error_code.cpp || exit /b 1
         continue-on-error: true
 
   ci-windows-qt68-vs2022:
@@ -325,19 +325,19 @@ jobs:
       - name: tests
         shell: cmd
         run: |
-          cmd /c cpi.bat tests\helloworld.cpp || exit /b 1
-          cmd /c cpi.bat tests\sqrt.cpp 7 || exit /b 1
-          cmd /c cpi.bat tests\fibonacci.cpp 10 || exit /b 1
-          cmd /c cpi.bat tests\fibonacci_coroutine.cpp 50 || exit /b 1
-          cmd /c cpi.bat tests\unique_ptr.cpp || exit /b 1
-          cmd /c cpi.bat tests\optional.cpp || exit /b 1
-          cmd /c cpi.bat tests\expect.cpp 98765 || exit /b 1
-          cmd /c cpi.bat tests\if_initializer.cpp || exit /b 1
-          cmd /c cpi.bat tests\ranges.cpp || exit /b 1
-          cmd /c cpi.bat tests\concept_add.cpp || exit /b 1
-          cmd /c cpi.bat tests\u8hello.cpp || exit /b 1
-          REM cmd /c cpi.bat tests\zip.cpp || exit /b 1
-          REM cmd /c cpi.bat tests\switch_statement.cpp || exit /b 1
+          cpi.exe tests\helloworld.cpp || exit /b 1
+          cpi.exe tests\sqrt.cpp 7 || exit /b 1
+          cpi.exe tests\fibonacci.cpp 10 || exit /b 1
+          cpi.exe tests\fibonacci_coroutine.cpp 50 || exit /b 1
+          cpi.exe tests\unique_ptr.cpp || exit /b 1
+          cpi.exe tests\optional.cpp || exit /b 1
+          cpi.exe tests\expect.cpp 98765 || exit /b 1
+          cpi.exe tests\if_initializer.cpp || exit /b 1
+          cpi.exe tests\ranges.cpp || exit /b 1
+          cpi.exe tests\concept_add.cpp || exit /b 1
+          cpi.exe tests\u8hello.cpp || exit /b 1
+          REM cpi.exe tests\zip.cpp || exit /b 1
+          REM cpi.exe tests\switch_statement.cpp || exit /b 1
       - name: script_tests
         shell: cmd
         run: |
@@ -346,7 +346,7 @@ jobs:
       - name: error tests
         shell: cmd
         run: |
-          cmd /c cpi.bat tests\error_code.cpp || exit /b 1
+          cpi.exe tests\error_code.cpp || exit /b 1
         continue-on-error: true
 
   ci-windows-qt68-vs2019:
@@ -375,19 +375,19 @@ jobs:
       - name: tests
         shell: cmd
         run: |
-          cmd /c cpi.bat tests\helloworld.cpp || exit /b 1
-          cmd /c cpi.bat tests\sqrt.cpp 7 || exit /b 1
-          cmd /c cpi.bat tests\fibonacci.cpp 10 || exit /b 1
-          cmd /c cpi.bat tests\fibonacci_coroutine.cpp 50 || exit /b 1
-          cmd /c cpi.bat tests\unique_ptr.cpp || exit /b 1
-          cmd /c cpi.bat tests\optional.cpp || exit /b 1
-          cmd /c cpi.bat tests\expect.cpp 98765 || exit /b 1
-          cmd /c cpi.bat tests\if_initializer.cpp || exit /b 1
-          cmd /c cpi.bat tests\ranges.cpp || exit /b 1
-          cmd /c cpi.bat tests\concept_add.cpp || exit /b 1
-          cmd /c cpi.bat tests\u8hello.cpp || exit /b 1
-          REM cmd /c cpi.bat tests\zip.cpp || exit /b 1
-          REM cmd /c cpi.bat tests\switch_statement.cpp || exit /b 1
+          cpi.exe tests\helloworld.cpp || exit /b 1
+          cpi.exe tests\sqrt.cpp 7 || exit /b 1
+          cpi.exe tests\fibonacci.cpp 10 || exit /b 1
+          cpi.exe tests\fibonacci_coroutine.cpp 50 || exit /b 1
+          cpi.exe tests\unique_ptr.cpp || exit /b 1
+          cpi.exe tests\optional.cpp || exit /b 1
+          cpi.exe tests\expect.cpp 98765 || exit /b 1
+          cpi.exe tests\if_initializer.cpp || exit /b 1
+          cpi.exe tests\ranges.cpp || exit /b 1
+          cpi.exe tests\concept_add.cpp || exit /b 1
+          cpi.exe tests\u8hello.cpp || exit /b 1
+          REM cpi.exe tests\zip.cpp || exit /b 1
+          REM cpi.exe tests\switch_statement.cpp || exit /b 1
       - name: script_tests
         shell: cmd
         run: |
@@ -396,5 +396,5 @@ jobs:
       - name: error tests
         shell: cmd
         run: |
-          cmd /c cpi.bat tests\error_code.cpp || exit /b 1
+          cpi.exe tests\error_code.cpp || exit /b 1
         continue-on-error: true

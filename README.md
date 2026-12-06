@@ -36,7 +36,7 @@ Setting up environment for Qt usage...
 > cd (cpi root directory)
 > qmake
 > nmake
-> cpi.bat -h        (Run cpi command)
+> cpi -h            (Run cpi command)
 Usage: cpi.exe [options] [file] [-]
 Tiny C++ Interpreter.
 Runs in interactive mode by default.
@@ -51,10 +51,14 @@ Arguments:
   -               Reads from stdin.
 ```
 
+cpi.exe needs no Developer Command Prompt to run: if cl.exe is not in
+PATH, it finds Visual Studio with vswhere and sets up the environment
+(vcvarsall.bat) by itself.
+
 ## Interactive Mode
 
 ```
-  $ cpi           (Run cpi.bat in windows)
+  $ cpi
   cpi 2.2.0
   Type ".help" for more information.
   Loaded INI file: /home/foo/.config/cpi/cpi.conf
@@ -77,7 +81,7 @@ Arguments:
 
 Code can be pasted.
 ```cpp
-  $ cpi              (Run cpi.bat in windows)
+  $ cpi
   cpi> #include <map>         (Paste code here)
   #include <iostream>
 

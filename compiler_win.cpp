@@ -57,6 +57,7 @@ static bool setupMsvcEnvironment()
     // Prints the environment after vcvarsall.bat, in UTF-16 (/u)
     QProcess proc;
     proc.setProgram("cmd.exe");
+    proc.setWorkingDirectory(qEnvironmentVariable("SystemRoot"));  // cmd.exe can't start in a UNC folder (e.g. WSL)
     proc.setNativeArguments(QString("/d /u /s /c \"\"%1\" %2 >nul 2>&1 && set\"")
         .arg(QDir::toNativeSeparators(vcvarsall), arch));
     proc.start();

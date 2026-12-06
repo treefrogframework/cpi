@@ -5,8 +5,8 @@
 #
 # Usage: powershell -ExecutionPolicy Bypass -File tests\test_executive_mode.ps1 [-Cpi path\to\cpi.exe]
 #
-# If cl.exe is not on PATH, the MSVC environment is set up with vcvars64.bat
-# (found with vswhere) once, before the tests.
+# cl.exe need not be on PATH: cpi.exe sets up the MSVC environment itself
+# (vcvarsall.bat, found with vswhere).
 #
 # KNOWN checks are behaviour that is wrong today. They print XFAIL and do
 # not fail the run; when one starts to pass it prints XPASS, so it can be
@@ -30,22 +30,6 @@ param(
 $ErrorActionPreference = 'Stop'
 $Cpi = (Resolve-Path $Cpi).Path
 $script:failures = 0
-
-function Import-MsvcEnv {
-    if (Get-Command cl.exe -ErrorAction SilentlyContinue) { return }
-    $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-    $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-    if (-not $vs) { throw 'cl.exe not found and no Visual Studio with C++ tools found.' }
-    $bat = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
-    Push-Location $env:SystemRoot  # cmd.exe can't start in a UNC folder (e.g. WSL)
-    try {
-        cmd.exe /d /c "`"$bat`" >nul 2>&1 && set" | ForEach-Object {
-            if ($_ -match '^([^=]+)=(.*)$') { Set-Item "env:$($matches[1])" $matches[2] }
-        }
-    } finally {
-        Pop-Location
-    }
-}
 
 function Check([string]$Name, [bool]$Ok, [string]$Details) {
     if ($Ok) {
@@ -134,7 +118,6 @@ function Invoke-Cpi([string[]]$CpiArgs, [string]$Stdin = '', [string]$Dir = $wor
     }
 }
 
-Import-MsvcEnv
 $work = Join-Path ([IO.Path]::GetTempPath()) ('cpi-test-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $work | Out-Null
 
