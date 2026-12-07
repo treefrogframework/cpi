@@ -12,4 +12,5 @@ int main()
     return 0;
 }
 
-// CompileOptions: -fmodules --compile-std-module
+// CompileOptions[clang++]: -fmodule-file=std=std.pcm
+// CompileOptions[g++]: -fmodules --compile-std-module

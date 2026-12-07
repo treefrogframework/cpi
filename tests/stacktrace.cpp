@@ -20,4 +20,4 @@ int main()
     return 0;
 }
 
-// CompileOptions: -lstdc++exp
+// CompileOptions[g++, clang++]: -lstdc++exp

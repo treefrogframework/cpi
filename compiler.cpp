@@ -369,6 +369,66 @@ int Compiler::compileAndExecute(const QByteArray &src)
 }
 
 
+// Replaces each `command` and $(command) in options with the output of the
+// command (nothing if it fails).
+static QString substituteCommands(QString options)
+{
+    const QStringList subsList { "`([^`]+)`", "\\$\\(([^\\)]+)\\)" };
+
+    for (const auto &subs : subsList) {
+        QRegularExpression recs(subs);
+        auto matchcs = recs.match(options);
+        while (matchcs.hasMatch()) {
+            int pos = matchcs.capturedStart(0);
+            int len = matchcs.capturedLength(0);
+            options = options.remove(pos, len);
+
+            auto cmd = QProcess::splitCommand(matchcs.captured(1));  // Matched text
+            if (!cmd.isEmpty()) {
+                QProcess shproc;
+                auto cmdpath = Compiler::searchPath(cmd[0]);
+                if (cmdpath.isEmpty()) {
+                    cmdpath = cmd[0];
+                }
+
+                shproc.start(cmdpath, cmd.mid(1));
+                shproc.waitForFinished();
+
+                if (shproc.exitCode() == 0) {
+                    QByteArray out = shproc.readAllStandardOutput().trimmed();
+                    options.insert(pos, QString::fromLocal8Bit(out));
+                }
+            }
+
+            // Retry matching
+            matchcs = recs.match(options);
+        }
+    }
+    return options;
+}
+
+
+// Whether the compiler cc is one of names, a comma-separated list such as
+// "g++, clang++" or "cl". The file name of cc is compared, without ".exe"
+// and a version: "-" followed by a number ("g++-15" is g++, "clang++-21.1"
+// is clang++, but "clang-cl" is not clang).
+static bool isCompilerNamed(const QString &cc, const QString &names)
+{
+    static const QRegularExpression exeRe("\\.exe$");
+    static const QRegularExpression versionRe("-\\d[\\d.]*$");
+
+    const QString ccName = QFileInfo(cc).fileName().toLower().remove(exeRe).remove(versionRe);
+
+    for (QString name : names.split(',', SkipEmptyParts)) {
+        name = name.trimmed().toLower().remove(exeRe);
+        if (!name.isEmpty() && ccName == name) {
+            return true;
+        }
+    }
+    return false;
+}
+
+
 int Compiler::compileFileAndExecute(const QString &path)
 {
     QFile srcFile(path);
@@ -387,48 +447,6 @@ int Compiler::compileFileAndExecute(const QString &path)
     // Text only to find the options in the comments below
     const QString src = decodeText(bytes);
 
-    auto opts = QProcess::splitCommand(cxxflags());
-    const QRegularExpression re("//\\s*CompileOptions\\s*:([^\n]*)", QRegularExpression::CaseInsensitiveOption);
-    auto match = re.match(src);
-
-    if (match.hasMatch()) {
-        // Command substitution
-        QString options = match.captured(1);
-        QStringList subsList { "`([^`]+)`", "\\$\\(([^\\)]+)\\)" };
-
-        for (const auto &subs : subsList) {
-            QRegularExpression recs(subs);
-            auto matchcs = recs.match(options);
-            while (matchcs.hasMatch()) {
-                int pos = matchcs.capturedStart(0);
-                int len = matchcs.capturedLength(0);
-                options = options.remove(pos, len);
-
-                auto cmd = QProcess::splitCommand(matchcs.captured(1));  // Matched text
-                if (!cmd.isEmpty()) {
-                    QProcess shproc;
-                    auto cmdpath = searchPath(cmd[0]);
-                    if (cmdpath.isEmpty()) {
-                        cmdpath = cmd[0];
-                    }
-
-                    shproc.start(cmdpath, cmd.mid(1));
-                    shproc.waitForFinished();
-
-                    if (shproc.exitCode() == 0) {
-                        QByteArray out = shproc.readAllStandardOutput().trimmed();
-                        options.insert(pos, QString::fromLocal8Bit(out));
-                    }
-                }
-
-                // Retry matching
-                matchcs = recs.match(options);
-            }
-        }
-        //qDebug() << "CompileOptions: " << options;
-        opts << QProcess::splitCommand(options);  // compile options
-    }
-
     const QRegularExpression reCxx("//\\s*CXX\\s*:([^\n]*)");
     auto cxxMatch = reCxx.match(src);
     QString cxxCmd;  // compile command
@@ -438,6 +456,22 @@ int Compiler::compileFileAndExecute(const QString &path)
 
     if (cxxCmd.isEmpty()) {
         cxxCmd = cxx();  // cxx command
+    }
+
+    // "// CompileOptions: ..." lines, all in order. One with compiler names,
+    // "// CompileOptions[g++, clang++]: ...", is used only with those
+    // compilers.
+    auto opts = QProcess::splitCommand(cxxflags());
+    const QRegularExpression re("//\\s*CompileOptions\\s*(?:\\[([^\\]\n]*)\\])?\\s*:([^\n]*)",
+        QRegularExpression::CaseInsensitiveOption);
+
+    for (auto it = re.globalMatch(src); it.hasNext();) {
+        const auto match = it.next();
+        const QString names = match.captured(1);
+        if (match.capturedStart(1) >= 0 && !isCompilerNamed(cxxCmd, names)) {
+            continue;  // for another compiler
+        }
+        opts << QProcess::splitCommand(substituteCommands(match.captured(2)));
     }
 
     return compileAndExecute(cxxCmd, opts, bytes);

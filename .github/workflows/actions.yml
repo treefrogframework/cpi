@@ -45,6 +45,10 @@ jobs:
           clang++ --version
           qmake CONFIG+=release
           make
+      - name: Precompile std module
+        run: |
+          # "import std" needs std.pcm
+          clang++ -std=c++2b -D_REENTRANT -Wno-reserved-module-identifier --precompile "$(brew --prefix llvm)/share/libc++/v1/std.cppm" -o std.pcm
       - name: tests
         env:
           PKG_CONFIG_PATH: /opt/homebrew/opt/openblas/lib/pkgconfig

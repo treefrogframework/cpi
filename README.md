@@ -215,6 +215,23 @@ int main()
  43 50
 ```
 
+*CompileOptions* can be given more than once, and only for some compilers:
+a line with compiler names in brackets is used only with those compilers
+(the file name of the compiler, such as g++, clang++ or cl; "g++-15" counts
+as g++). Lines without brackets are used with any compiler.
+
+```cpp
+import std;
+
+int main()
+{
+    std::println("Hello, std modules");
+}
+
+// CompileOptions[clang++]: -fmodule-file=std=std.pcm
+// CompileOptions[g++]: -fmodules --compile-std-module
+```
+
 Qt application can also be run.
 
 ```cpp

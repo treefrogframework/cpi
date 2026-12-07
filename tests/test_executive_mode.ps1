@@ -14,17 +14,13 @@
 # cl.exe need not be on PATH: cpi.exe sets up the MSVC environment itself
 # (vcvarsall.bat, found with vswhere).
 #
-# KNOWN checks are behaviour that is wrong today. They print XFAIL and do
-# not fail the run; when one starts to pass it prints XPASS, so it can be
-# turned into a normal check.
-#
 # Differences from the Linux version:
-#  - On Windows the program reads piped stdin directly (not through the
-#    pseudo console), so EOF, no echo and long lines work: normal checks.
 #  - "\r\n" line endings are normal on Windows, so that check is left out.
+#  - "stdin: CRLF input" instead of "stdin: from a file": Invoke-Cpi passes
+#    stdin through a pipe only.
 #  - A Japanese argument is left out: the program gets argv in the ANSI
 #    code page, so what it prints depends on the system locale.
-#  - Extra KNOWN: the pseudo console's escape sequences end up in the output.
+#  - Extra check: no escape sequences of the pseudo console in the output.
 #
 # Save this file as UTF-8 with BOM: Windows PowerShell 5.1 reads a file
 # without BOM in the ANSI code page and breaks the Japanese strings.
@@ -38,22 +34,21 @@ $ErrorActionPreference = 'Stop'
 $Cpi = (Resolve-Path $Cpi).Path
 $script:failures = 0
 
-function Check([string]$Name, [bool]$Ok, [string]$Details) {
+# Prints the result of a test: PASS, or FAIL and the details
+function Write-Result([bool]$Ok, [string]$Details) {
     if ($Ok) {
-        Write-Output "PASS: $Name"
+        Write-Output 'PASS'
     } else {
-        Write-Output "FAIL: $Name"
-        Write-Output "  $Details"
+        Write-Output 'FAIL'
+        $Details -split "`n" | ForEach-Object { "  $_" }
         $script:failures++
     }
 }
 
-function Known([string]$Name, [bool]$Ok) {
-    if ($Ok) {
-        Write-Output "XPASS: $Name (fixed? make it a normal check)"
-    } else {
-        Write-Output "XFAIL: $Name"
-    }
+# Prints "TEST name", then the result
+function Check([string]$Name, [bool]$Ok, [string]$Details) {
+    Write-Output "TEST $Name"
+    Write-Result $Ok $Details
 }
 
 # Quotes one argument for the command line (MSVC CRT rules).
@@ -318,7 +313,7 @@ int main(int argc, char *argv[]) { return argc > 1 ? std::atoi(argv[1]) : 0; }
     foreach ($sample in $samples) {
         $name, $sampleArgs = $sample -split ' '
         if ($skipNames -contains $name) {
-            Write-Output "SKIP: sample: $name (-Skip)"
+            Write-Output "SKIP sample: $name (-Skip)"
             continue
         }
         # Run in the top folder, as from the command line (import_std looks
@@ -327,16 +322,17 @@ int main(int argc, char *argv[]) { return argc > 1 ? std::atoi(argv[1]) : 0; }
         if ($r.Code -ne 0) {
             $reason = Get-UnsupportedReason $r.Out
             if ($reason) {
-                Write-Output "SKIP: sample: $name ($reason)"
+                Write-Output "SKIP sample: $name ($reason)"
                 continue
             }
         }
+        Write-Output "TEST sample: $sample"
         # The output of cpi (the program's, or the compile errors), then the
         # result
         if ($r.Out) {
             $r.Out -split "`n" | ForEach-Object { "    $_" }
         }
-        Check "sample: $sample" ($r.Code -eq 0) "status: $($r.Code)"
+        Write-Result ($r.Code -eq 0) "status: $($r.Code)"
     }
 }
 finally {

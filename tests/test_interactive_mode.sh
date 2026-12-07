@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 #
-# Regression tests for pasting multiple lines in interactive mode
-# (commits e90460e "Fix a bug that occurs when multiple lines are copied
-# and pasted" and 252c070 "bugfix").
+# Tests for interactive mode: pasting multiple lines (commits e90460e "Fix a
+# bug that occurs when multiple lines are copied and pasted" and 252c070
+# "bugfix"), EOF on stdin, and C++23 code.
 #
-# Usage: tests/test_interactive_mode.sh [path/to/cpi]
+# Usage: tests/test_interactive_mode.sh
 #
 # Each chunk passed to run_repl is written to cpi's stdin in one write, so
 # cpi reads it the same way as a paste from a terminal. The pause between
 # chunks gives cpi time to compile and run (WAIT seconds, default 3).
 
-BASEDIR=$(pwd)/$(dirname $0)
+BASEDIR=$(cd "$(dirname "$0")" && pwd)
 CPI=$(realpath "${BASEDIR}/../cpi")
 WAIT=${WAIT:-3}
 failures=0
@@ -33,10 +33,11 @@ text() {
 }
 
 expect_contains() {  # name, output, expected text
+    echo "TEST $1"
     if grep -qF -- "$3" <<<"$2"; then
-        echo "PASS: $1"
+        echo "PASS"
     else
-        echo "FAIL: $1"
+        echo "FAIL"
         echo "  expected to find: $3"
         echo "---- output ----"; echo "$2"; echo "----------------"
         failures=$((failures + 1))
@@ -44,22 +45,24 @@ expect_contains() {  # name, output, expected text
 }
 
 expect_not_contains() {  # name, output, unexpected text
+    echo "TEST $1"
     if grep -qF -- "$3" <<<"$2"; then
-        echo "FAIL: $1"
+        echo "FAIL"
         echo "  did not expect: $3"
         echo "---- output ----"; echo "$2"; echo "----------------"
         failures=$((failures + 1))
     else
-        echo "PASS: $1"
+        echo "PASS"
     fi
 }
 
 # expect_line name output text: a line of the output is exactly text.
 expect_line() {
+    echo "TEST $1"
     if grep -qxF -- "$3" <<<"$2"; then
-        echo "PASS: $1"
+        echo "PASS"
     else
-        echo "FAIL: $1"
+        echo "FAIL"
         echo "  expected the line: $3"
         echo "---- output ----"; echo "$2"; echo "----------------"
         failures=$((failures + 1))
@@ -150,10 +153,12 @@ text input <<'EOF'
 #include <cstdio>
 printf("eof=%d\n", 5);
 EOF
+
+echo "TEST eof: exits"
 out=$(printf '%s' "$input" | timeout --foreground 30 "$CPI" 2>&1)
 status=$?
-if [ "$status" -eq 0 ]; then echo "PASS: eof: exits"; else echo "FAIL: eof: exits (status $status)"; failures=$((failures + 1)); fi
-expect_contains     "eof: last lines compiled"        "$out" "eof=5"
+if [ "$status" -eq 0 ]; then echo "PASS"; else echo "FAIL"; echo " status: $status"; failures=$((failures + 1)); fi
+expect_contains "eof: last lines compiled" "$out" "eof=5"
 
 
 #############################################################################
@@ -163,9 +168,10 @@ text input <<'EOF'
 #include <cstdio>
 printf("nonl=%d\n", 6);
 EOF
+
 input=${input%$'\n'}   # drop the last newline
 out=$(printf '%s' "$input" | timeout --foreground 30 "$CPI" 2>&1)
-expect_contains     "eof: line without newline"       "$out" "nonl=6"
+expect_contains "eof: line without newline"       "$out" "nonl=6"
 
 
 #############################################################################
@@ -176,9 +182,9 @@ expect_contains     "eof: line without newline"       "$out" "nonl=6"
 if supports __cpp_explicit_this_parameter; then
     out=$(run_repl $'auto fib = [](this auto self, int n) -> int { return n < 2 ? n : self(n - 1) + self(n - 2); };\n' \
                    $'fib(20);\n')
-    expect_line     "c++23: deducing this (recursive lambda)" "$out" "6765"
+    expect_line "c++23: deducing this (recursive lambda)" "$out" "6765"
 else
-    echo "SKIP: c++23: deducing this (recursive lambda)"
+    echo "SKIP c++23: deducing this (recursive lambda)"
 fi
 
 if supports __cpp_lib_ranges_fold; then
@@ -187,12 +193,13 @@ if supports __cpp_lib_ranges_fold; then
 #include <functional>
 #include <vector>
 EOF
+
     out=$(run_repl "$paste" \
                    $'std::vector<int> v {100, 20, 3};\n' \
                    $'std::ranges::fold_left(v, 0, std::plus {});\n')
-    expect_line     "c++23: ranges::fold_left value"         "$out" "123"
+    expect_line "c++23: ranges::fold_left value"         "$out" "123"
 else
-    echo "SKIP: c++23: ranges::fold_left value"
+    echo "SKIP c++23: ranges::fold_left value"
 fi
 
 if supports __cpp_lib_print; then
@@ -200,14 +207,14 @@ if supports __cpp_lib_print; then
                    $'std::println("hello {}", 23);\n')
     expect_line     "c++23: std::println"                    "$out" "hello 23"
 else
-    echo "SKIP: c++23: std::println"
+    echo "SKIP c++23: std::println"
 fi
 
 
 echo
 if [ "$failures" -eq 0 ]; then
-    echo "All REPL paste tests passed."
+    echo "All interactive mode tests passed."
 else
-    echo "$failures REPL paste test(s) failed."
+    echo "$failures interactive mode test(s) failed."
 fi
 exit $((failures > 0))

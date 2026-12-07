@@ -12,12 +12,8 @@
 # such as __cpp_lib_print), or the compiler rejects its CompileOptions.
 # --skip leaves out samples by name, for a case that can't be caught so (it
 # may be given more than once).
-#
-# KNOWN checks are behaviour that is wrong today. They print XFAIL and do
-# not fail the run; when one starts to pass it prints XPASS, so it can be
-# turned into a normal check.
 
-BASEDIR=$(pwd)/$(dirname $0)
+BASEDIR=$(cd "$(dirname "$0")" && pwd)
 CPI=$(realpath "${BASEDIR}/../cpi")
 skip=" "
 while [ $# -gt 0 ]; do
@@ -30,32 +26,24 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 failures=0
 
-check() {  # name, condition result (0 = ok), details
-    if [ "$2" -eq 0 ]; then
-        echo "PASS: $1"
+# Check condition result (0 = ok)
+check() {
+    if [ "$1" -eq 0 ]; then
+        echo "PASS"
     else
-        echo "FAIL: $1"
-        echo "$3" | sed 's/^/  /'
+        echo "FAIL"
+        echo "$2" | sed 's/^/  /'
         failures=$((failures + 1))
     fi
 }
 
-known() {  # name, condition result (0 = ok)
-    if [ "$2" -eq 0 ]; then
-        echo "XPASS: $1 (fixed? make it a normal check)"
-    else
-        echo "XFAIL: $1"
-    fi
-}
-
-# run cmd...  sets $out (\r from the PTY removed), $raw (as is) and $rc.
-# Standard input is passed on, so use it with "<<<" or "<".
-#
+# Run a command "name", "test command"
 # --foreground is needed: without it timeout runs cpi in a background
 # process group, and when stdin is a terminal cpi's tcsetattr() stops the
 # whole group (SIGTTOU), timeout included, so the test hangs forever.
 run() {
-    raw=$(timeout --foreground 10 "$@" 2>&1); rc=$?
+    echo "TEST $1"
+    raw=$(timeout --foreground 10 "${@:2}" 2>&1); rc=$?
     out=${raw//$'\r'/}
 }
 
@@ -75,41 +63,39 @@ int main(int argc, char *argv[])
 }
 EOF
 
-run "$CPI" "$work/args.cpp"
-check "args: none"                 "$([ "$out" = "argc=1" ]; echo $?)" "output: $out"
-check "args: exit status 0"        "$rc" "status: $rc"
+run "args: none" "$CPI" "$work/args.cpp"
+check "$([ "$out" = "argc=1" ]; echo $?)" "output: $out"
 
-run "$CPI" "$work/args.cpp" a "b c" ""
-check "args: spaces and empty arg" "$([ "$out" = "argc=4 [a] [b c] []" ]; echo $?)" "output: $out"
+run "args: exit status 0" "$CPI" "$work/args.cpp"
+check "$rc" "status: $rc"
 
-run "$CPI" "$work/args.cpp" 'x*y' '$HOME' "it's" '日本語'
-check "args: special characters"   "$([ "$out" = "argc=5 [x*y] [\$HOME] [it's] [日本語]" ]; echo $?)" "output: $out"
+run "args: spaces and empty arg" "$CPI" "$work/args.cpp" a "b c" ""
+check "$([ "$out" = "argc=4 [a] [b c] []" ]; echo $?)" "output: $out"
+
+run "args: special characters" "$CPI" "$work/args.cpp" 'x*y' '$HOME' "it's" '日本語'
+check "$([ "$out" = "argc=5 [x*y] [\$HOME] [it's] [日本語]" ]; echo $?)" "output: $out"
 
 # Relative path to the file, run from another directory.
-run bash -c "cd '$work' && '$CPI' args.cpp rel"
-check "args: relative file path"   "$([ "$out" = "argc=2 [rel]" ]; echo $?)" "output: $out"
+run "args: relative file path"  bash -c "cd '$work' && '$CPI' args.cpp rel"
+check "$([ "$out" = "argc=2 [rel]" ]; echo $?)" "output: $out"
 
 # Arguments after the file that start with "-" go to the program, not to
 # cpi (they used to be parsed as cpi's options: "Unknown options", or
 # --help showed cpi's help).
-run "$CPI" "$work/args.cpp" -n 5
-check "args: '-n 5' reaches the program" \
-      "$([ "$out" = "argc=3 [-n] [5]" ]; echo $?)" "output: $out"
+run "args: '-n 5' reaches the program" "$CPI" "$work/args.cpp" -n 5
+check "$([ "$out" = "argc=3 [-n] [5]" ]; echo $?)" "output: $out"
 
-run "$CPI" "$work/args.cpp" --help -v -
-check "args: '--help -v -' reach the program" \
-      "$([ "$out" = "argc=4 [--help] [-v] [-]" ]; echo $?)" "output: $out"
+run "args: '--help -v -' reach the program" "$CPI" "$work/args.cpp" --help -v -
+check "$([ "$out" = "argc=4 [--help] [-v] [-]" ]; echo $?)" "output: $out"
 
 # cpi's own -debug option (writes dummy.cpp) is not taken from the
 # program's arguments.
-run bash -c "cd '$work' && '$CPI' args.cpp -debug"
-check "args: '-debug' reaches the program" \
-      "$([ "$out" = "argc=2 [-debug]" ] && [ ! -e "$work/dummy.cpp" ]; echo $?)" "output: $out"
+run "args: '-debug' reaches the program" bash -c "cd '$work' && '$CPI' args.cpp -debug"
+check "$([ "$out" = "argc=2 [-debug]" ] && [ ! -e "$work/dummy.cpp" ]; echo $?)" "output: $out"
 
 # cpi's own options before the file still work.
-run "$CPI" --version
-check "args: cpi's own option" \
-      "$([[ "$out" == "cpi "[0-9]* ]]; echo $?)" "output: $out"
+run "args: cpi's own option" "$CPI" --version
+check "$([[ "$out" == "cpi "[0-9]* ]]; echo $?)" "output: $out"
 
 
 #############################################################################
@@ -129,26 +115,26 @@ int main(int argc, char *argv[])
 }
 EOF
 
-run "$CPI" "$work/one.cpp" X <<<"hello"
-check "stdin: one line"            "$(grep -qx 'arg=X in=hello len=5' <<<"$out"; echo $?)" "output: $out"
+run "stdin: one line"   "$CPI" "$work/one.cpp" X <<<"hello"
+check "$(grep -qx 'arg=X in=hello len=5' <<<"$out"; echo $?)" "output: $out"
 
-run "$CPI" "$work/one.cpp" X <<<"こんにちは"
-check "stdin: UTF-8"               "$(grep -qx 'arg=X in=こんにちは len=15' <<<"$out"; echo $?)" "output: $out"
+run "stdin: UTF-8"  "$CPI" "$work/one.cpp" X <<<"こんにちは"
+check "$(grep -qx 'arg=X in=こんにちは len=15' <<<"$out"; echo $?)" "output: $out"
 
 # args.cpp (from "Arguments") does not read stdin.
-run "$CPI" "$work/args.cpp" q </dev/null
-check "stdin: empty, not read"     "$([ "$out" = "argc=2 [q]" ] && [ "$rc" -eq 0 ]; echo $?)" "output: $out, status: $rc"
+run "stdin: empty, not read"  "$CPI" "$work/args.cpp" q </dev/null
+check "$([ "$out" = "argc=2 [q]" ] && [ "$rc" -eq 0 ]; echo $?)" "output: $out, status: $rc"
 
 printf 'first\nsecond\n' > "$work/in.txt"
-run "$CPI" "$work/one.cpp" F <"$work/in.txt"
-check "stdin: from a file"         "$(grep -qx 'arg=F in=first len=5' <<<"$out"; echo $?)" "output: $out"
+run "stdin: from a file" "$CPI" "$work/one.cpp" F <"$work/in.txt"
+check "$(grep -qx 'arg=F in=first len=5' <<<"$out"; echo $?)" "output: $out"
 
 
 #############################################################################
 ## EOF on standard input
 #############################################################################
 
-# lines.cpp: reads stdin until EOF.
+# lines.cpp: reads stdin until EOF
 cat > "$work/lines.cpp" <<'EOF'
 #include <iostream>
 #include <string>
@@ -165,19 +151,16 @@ EOF
 
 # EOF on stdin is passed to the program, so reading until EOF ends
 # (it used to wait forever and be killed by the timeout).
-run "$CPI" "$work/lines.cpp" <"$work/in.txt"
-check "stdin: EOF reaches the program" \
-      "$(grep -qx 'total=2' <<<"$out" && [ "$rc" -eq 0 ]; echo $?)" "output: $out, status: $rc"
+run "stdin: EOF reaches the program"  "$CPI" "$work/lines.cpp" <"$work/in.txt"
+check "$(grep -qx 'total=2' <<<"$out" && [ "$rc" -eq 0 ]; echo $?)" "output: $out, status: $rc"
 
 # Also when the last line has no newline.
-run "$CPI" "$work/lines.cpp" < <(printf 'first\nsecond')
-check "stdin: EOF after a line without newline" \
-      "$(grep -q 'line2=second$' <<<"$out" && grep -qx 'total=2' <<<"$out"; echo $?)" "output: $out, status: $rc"
+run "stdin: EOF after a line without newline" "$CPI" "$work/lines.cpp" < <(printf 'first\nsecond')
+check "$(grep -q 'line2=second$' <<<"$out" && grep -qx 'total=2' <<<"$out"; echo $?)" "output: $out, status: $rc"
 
 # Empty stdin: EOF right away.
-run "$CPI" "$work/lines.cpp" </dev/null
-check "stdin: EOF on empty input" \
-      "$(grep -qx 'total=0' <<<"$out" && [ "$rc" -eq 0 ]; echo $?)" "output: $out, status: $rc"
+run "stdin: EOF on empty input" "$CPI" "$work/lines.cpp" </dev/null
+check "$(grep -qx 'total=0' <<<"$out" && [ "$rc" -eq 0 ]; echo $?)" "output: $out, status: $rc"
 
 
 #############################################################################
@@ -188,21 +171,18 @@ check "stdin: EOF on empty input" \
 #############################################################################
 
 # The PTY echoed the input back, so piped input showed up in the output.
-run "$CPI" "$work/one.cpp" E <<<"secret"
-check "stdin: input is not echoed to the output" \
-      "$([ "$out" = "arg=E in=secret len=6" ]; echo $?)" "output: $out"
+run "stdin: input is not echoed to the output" "$CPI" "$work/one.cpp" E <<<"secret"
+check "$([ "$out" = "arg=E in=secret len=6" ]; echo $?)" "output: $out"
 
 # The PTY turned "\n" in the program's output into "\r\n".
-run "$CPI" "$work/args.cpp"
-check "output: lines end with \\n, not \\r\\n" \
-      "$([[ "$raw" != *$'\r'* ]]; echo $?)" "output: $(od -c <<<"$raw" | head -3)"
+run "output: lines end with \\n, not \\r\\n" "$CPI" "$work/args.cpp"
+check "$([[ "$raw" != *$'\r'* ]]; echo $?)" "output: $(od -c <<<"$raw" | head -3)"
 
 # A terminal line holds at most 4095 characters, so a longer input line
 # was cut short.
 long=$(head -c 5000 /dev/zero | tr '\0' x)
-run "$CPI" "$work/one.cpp" L <<<"$long"
-check "stdin: 5000-character line is not cut" \
-      "$(grep -q 'len=5000$' <<<"$out"; echo $?)" "output: ${out:0:80}..."
+run "stdin: 5000-character line is not cut" "$CPI" "$work/one.cpp" L <<<"$long"
+check "$(grep -q 'len=5000$' <<<"$out"; echo $?)" "output: ${out:0:80}..."
 
 
 #############################################################################
@@ -216,9 +196,8 @@ int main(int argc, char *argv[]) { return argc > 1 ? std::atoi(argv[1]) : 0; }
 EOF
 
 # The program's exit status is passed on (cpi used to exit with 0).
-run "$CPI" "$work/status.cpp" 3
-check "exit status of the program is returned" \
-      "$([ "$rc" -eq 3 ]; echo $?)" "status: $rc"
+run "exit status of the program is returned" "$CPI" "$work/status.cpp" 3
+check "$([ "$rc" -eq 3 ]; echo $?)" "status: $rc"
 
 
 #############################################################################
@@ -267,21 +246,22 @@ top="$BASEDIR/.."
 for sample in "${SAMPLES[@]}"; do
     read -r name args <<<"$sample"
     if [[ "$skip" == *" $name "* ]]; then
-        echo "SKIP: sample: $name (--skip)"
+        echo "SKIP sample: $name (--skip)"
         continue
     fi
     # run in the top folder, as from the command line (import_std looks for
     # the std module there)
     sout=$(cd "$top" && timeout --foreground 300 "$CPI" "tests/$name.cpp" $args 2>&1); src=$?
     if [ "$src" -ne 0 ] && reason=$(unsupported "$sout"); then
-        echo "SKIP: sample: $name ($reason)"
+        echo "SKIP sample: $name ($reason)"
         continue
     fi
+    echo "TEST sample: $name${args:+ $args}"
     # the output of cpi (the program's, or the compile errors), then the result
     if [ -n "$sout" ]; then
         sed 's/^/    /' <<<"$sout"
     fi
-    check "sample: $name${args:+ $args}" "$src" "status: $src"
+    check "$src" "status: $src"
 done
 
 echo

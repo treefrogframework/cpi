@@ -1,6 +1,6 @@
 ﻿#
-# Windows version of test_interactive_mode.sh: regression tests for pasting
-# multiple lines in interactive mode (commits e90460e and 252c070).
+# Windows version of test_interactive_mode.sh: tests for interactive mode,
+# pasting multiple lines (commits e90460e and 252c070) and C++23 code.
 #
 # Usage: powershell -ExecutionPolicy Bypass -File tests\test_interactive_mode.ps1 [-Cpi path\to\cpi.exe] [-WaitSec 5]
 #
@@ -18,6 +18,8 @@
 #  - No CRLF case: a pasted "\r\n" is one Enter key on the console, so it is
 #    the same as the "\n" case.
 #  - No EOF cases: console input has no EOF.
+#  - The C++23 cases look for the value anywhere in the output, not for a
+#    whole line: the console output may have escape sequences on the line.
 #
 # Save this file as UTF-8 with BOM, like test_executive_mode.ps1.
 
@@ -31,10 +33,11 @@ $Cpi = (Resolve-Path $Cpi).Path
 $script:failures = 0
 
 function Expect-Contains([string]$Name, [string]$Out, [string]$Text) {
+    Write-Output "TEST $Name"
     if ($Out.Contains($Text)) {
-        Write-Output "PASS: $Name"
+        Write-Output 'PASS'
     } else {
-        Write-Output "FAIL: $Name"
+        Write-Output 'FAIL'
         Write-Output "  expected to find: $Text"
         Write-Output '---- output ----'; Write-Output $Out; Write-Output '----------------'
         $script:failures++
@@ -42,13 +45,14 @@ function Expect-Contains([string]$Name, [string]$Out, [string]$Text) {
 }
 
 function Expect-NotContains([string]$Name, [string]$Out, [string]$Text) {
+    Write-Output "TEST $Name"
     if ($Out.Contains($Text)) {
-        Write-Output "FAIL: $Name"
+        Write-Output 'FAIL'
         Write-Output "  did not expect: $Text"
         Write-Output '---- output ----'; Write-Output $Out; Write-Output '----------------'
         $script:failures++
     } else {
-        Write-Output "PASS: $Name"
+        Write-Output 'PASS'
     }
 }
 
@@ -238,7 +242,7 @@ printf("sum=%d\n", x + y);
                          "int bad = ;`n",
                          $show)
     Expect-Contains    'single error line: good line kept' $out '  2| int ok = 1;'
-    Expect-NotContains 'single error line: removed'        $out '| int bad = ;'
+    Expect-NotContains 'single error line: removed'        $out '  3| int bad = ;'
 
 
     #########################################################################
@@ -265,7 +269,7 @@ int q = ;
                              "fib(20);`n")
         Expect-Contains 'c++23: deducing this (recursive lambda)' $out '6765'
     } else {
-        Write-Output 'SKIP: c++23: deducing this (recursive lambda)'
+        Write-Output 'SKIP c++23: deducing this (recursive lambda)'
     }
 
     if (Supports '__cpp_lib_ranges_fold') {
@@ -279,7 +283,7 @@ int q = ;
                              "std::ranges::fold_left(v, 0, std::plus {});`n")
         Expect-Contains 'c++23: ranges::fold_left value' $out '123'
     } else {
-        Write-Output 'SKIP: c++23: ranges::fold_left value'
+        Write-Output 'SKIP c++23: ranges::fold_left value'
     }
 
     if (Supports '__cpp_lib_print') {
@@ -287,7 +291,7 @@ int q = ;
                              "std::println(`"hello {}`", 23);`n")
         Expect-Contains 'c++23: std::println' $out 'hello 23'
     } else {
-        Write-Output 'SKIP: c++23: std::println'
+        Write-Output 'SKIP c++23: std::println'
     }
 }
 finally {

@@ -36,4 +36,4 @@ int main()
     return 0;
 }
 
-// CompileOptions: -freflection
+// CompileOptions[g++]: -freflection

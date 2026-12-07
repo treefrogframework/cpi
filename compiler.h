@@ -27,8 +27,9 @@ public:
     static QString ldflags();
     static bool isMsvcCompiler(const QString &cc);
 
-private:
     static QString searchPath(const QString &command);
+
+private:
 #ifdef Q_OS_WIN
     static QString setupMsvcCompiler();
 #endif
