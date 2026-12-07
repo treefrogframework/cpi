@@ -15,18 +15,18 @@ jobs:
         run: |
           brew install qt6 openblas pkg-config coreutils
           echo "$(brew --prefix coreutils)/libexec/gnubin" >> $GITHUB_PATH
-      - name: build
+      - name: Build
         run: |
           clang++ --version
           qmake CONFIG+=release
           make
-      - name: tests
+      - name: Tests
         env:
           PKG_CONFIG_PATH: /opt/homebrew/opt/openblas/lib/pkgconfig
         run: |
           bash tests/test_executive_mode.sh
           bash tests/test_interactive_mode.sh
-      - name: error tests
+      - name: Error tests
         run: |
           ./cpi tests/error_code.cpp
         continue-on-error: true
@@ -40,7 +40,7 @@ jobs:
           brew install qt6 openblas pkg-config coreutils llvm
           echo "$(brew --prefix llvm)/bin" >> $GITHUB_PATH
           echo "$(brew --prefix coreutils)/libexec/gnubin" >> $GITHUB_PATH
-      - name: build
+      - name: Build
         run: |
           clang++ --version
           qmake CONFIG+=release
@@ -49,13 +49,13 @@ jobs:
         run: |
           # "import std" needs std.pcm
           clang++ -std=c++2b -D_REENTRANT -Wno-reserved-module-identifier --precompile "$(brew --prefix llvm)/share/libc++/v1/std.cppm" -o std.pcm
-      - name: tests
+      - name: Tests
         env:
           PKG_CONFIG_PATH: /opt/homebrew/opt/openblas/lib/pkgconfig
         run: |
           bash tests/test_executive_mode.sh
           bash tests/test_interactive_mode.sh
-      - name: error tests
+      - name: Error tests
         run: |
           ./cpi tests/error_code.cpp
         continue-on-error: true
@@ -68,18 +68,18 @@ jobs:
         run: |
           brew install qt6 openblas pkg-config coreutils
           echo "$(brew --prefix coreutils)/libexec/gnubin" >> $GITHUB_PATH
-      - name: build
+      - name: Build
         run: |
           clang++ --version
           qmake CONFIG+=release
           make
-      - name: tests
+      - name: Tests
         env:
           PKG_CONFIG_PATH: /opt/homebrew/opt/openblas/lib/pkgconfig
         run: |
           bash tests/test_executive_mode.sh
           bash tests/test_interactive_mode.sh
-      - name: error tests
+      - name: Error tests
         run: |
           ./cpi tests/error_code.cpp
         continue-on-error: true
@@ -88,20 +88,20 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@main
-      - name: apt
+      - name: Apt
         run: |
           sudo apt update -qq
           sudo apt install -y --no-install-recommends g++ make qmake6 qt6-base-dev qt6-base-dev-tools libopenblas-dev pkg-config
-      - name: build
+      - name: Build
         run: |
           g++ --version
           qmake6 CONFIG+=release
           make
-      - name: tests
+      - name: Tests
         run: |
           bash tests/test_executive_mode.sh
           bash tests/test_interactive_mode.sh
-      - name: error tests
+      - name: Error tests
         run: |
           ./cpi tests/error_code.cpp
         continue-on-error: true
@@ -110,20 +110,22 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@main
-      - name: apt
+      - name: Apt
         run: |
           sudo apt update -qq
           sudo apt install -y --no-install-recommends clang make qmake6 qt6-base-dev qt6-base-dev-tools libopenblas-dev pkg-config
-      - name: build
+          sudo apt purge g++
+          sudo apt autoremove -y
+      - name: Build
         run: |
           clang++ --version
           qmake6 -spec linux-clang CONFIG+=release
           make
-      - name: tests
+      - name: Tests
         run: |
           bash tests/test_executive_mode.sh
           bash tests/test_interactive_mode.sh
-      - name: error tests
+      - name: Error tests
         run: |
           ./cpi tests/error_code.cpp
         continue-on-error: true
@@ -132,20 +134,20 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@main
-      - name: apt
+      - name: Ppt
         run: |
           sudo apt update -qq
           sudo apt install -y --no-install-recommends g++ make qmake6 qt6-base-dev qt6-base-dev-tools libopenblas-dev pkg-config
-      - name: build
+      - name: Build
         run: |
           g++ --version
           qmake6 CONFIG+=release
           make
-      - name: tests
+      - name: Tests
         run: |
           bash tests/test_executive_mode.sh
           bash tests/test_interactive_mode.sh
-      - name: error tests
+      - name: Error tests
         run: |
           ./cpi tests/error_code.cpp
         continue-on-error: true
@@ -176,12 +178,12 @@ jobs:
           REM "import std" needs std.ifc
           call "C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
           cl /std:c++latest /EHsc /nologo /c "%VCToolsInstallDir%modules\std.ixx" || exit /b 1
-      - name: tests
+      - name: Tests
         shell: cmd
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_executive_mode.ps1 || exit /b 1
           powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_interactive_mode.ps1 || exit /b 1
-      - name: error tests
+      - name: Error tests
         shell: cmd
         run: |
           cpi.exe tests\error_code.cpp || exit /b 1
@@ -218,12 +220,12 @@ jobs:
           REM "import std" needs std.ifc
           call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
           cl /std:c++latest /EHsc /nologo /c "%VCToolsInstallDir%modules\std.ixx" || exit /b 1
-      - name: tests
+      - name: Tests
         shell: cmd
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_executive_mode.ps1 || exit /b 1
           powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_interactive_mode.ps1 || exit /b 1
-      - name: error tests
+      - name: Error tests
         shell: cmd
         run: |
           cpi.exe tests\error_code.cpp || exit /b 1
@@ -252,13 +254,13 @@ jobs:
           set CL=/MP
           qmake CONFIG+=release
           nmake
-      - name: tests
+      - name: Tests
         shell: cmd
         run: |
           call "C:\Program Files (x86)\Microsoft Visual Studio\2019\Community\VC\Auxiliary\Build\vcvars64.bat"
           powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_executive_mode.ps1 || exit /b 1
           powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_interactive_mode.ps1 || exit /b 1
-      - name: error tests
+      - name: Error tests
         shell: cmd
         run: |
           call "C:\Program Files (x86)\Microsoft Visual Studio\2019\Community\VC\Auxiliary\Build\vcvars64.bat"
