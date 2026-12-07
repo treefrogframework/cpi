@@ -307,6 +307,8 @@ int main(int argc, char *argv[]) { return argc > 1 ? std::atoi(argv[1]) : 0; }
         'cpp26_language'
         'cpp26_newest'
         'cpp26_contracts'
+        'cpp26_indirect'
+        'cpp26_polymorphic'
     )
     $skipNames = $Skip -split '\s+' | Where-Object { $_ }
     $top = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path

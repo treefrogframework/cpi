@@ -103,4 +103,4 @@ int main()
     return failures > 0;
 }
 
-// CompileOptions[g++]: -fcontracts
+// CompileOptions[g++]: -fcontracts -fcontract-evaluation-semantic=observe

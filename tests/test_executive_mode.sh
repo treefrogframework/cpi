@@ -241,6 +241,8 @@ SAMPLES=(
     "cpp26_language"
     "cpp26_newest"
     "cpp26_contracts"
+    "cpp26_indirect"
+    "cpp26_polymorphic"
 )
 
 top="$BASEDIR/.."
