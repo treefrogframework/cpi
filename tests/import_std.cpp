@@ -1,4 +1,7 @@
 #include <version>
+#ifndef __cpp_modules
+#error "modules are not supported"
+#endif
 #ifndef __cpp_lib_modules
 #error "import std is not supported"
 #endif
