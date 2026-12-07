@@ -285,6 +285,7 @@ int main(int argc, char *argv[]) { return argc > 1 ? std::atoi(argv[1]) : 0; }
         'sqrt 7'
         'fibonacci 10'
         'fibonacci_coroutine 50'
+        'coroutine_round_robin'
         'unique_ptr'
         'optional'
         'expect 98765'

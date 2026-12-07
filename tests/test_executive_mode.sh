@@ -219,6 +219,7 @@ SAMPLES=(
     "sqrt 7"
     "fibonacci 10"
     "fibonacci_coroutine 50"
+    "coroutine_round_robin"
     "unique_ptr"
     "optional"
     "expect 98765"
