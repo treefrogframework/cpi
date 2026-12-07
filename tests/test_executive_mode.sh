@@ -240,6 +240,7 @@ SAMPLES=(
     "cpp23_mdspan"
     "cpp26_language"
     "cpp26_newest"
+    "cpp26_contracts"
 )
 
 top="$BASEDIR/.."
