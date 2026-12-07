@@ -170,10 +170,10 @@ jobs:
           set CL=/MP
           qmake CONFIG+=release
           nmake
-      - name: Build std module
+      - name: Precompile std module
         shell: cmd
         run: |
-          REM "import std;" needs std.ifc
+          REM "import std" needs std.ifc
           call "C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
           cl /std:c++latest /EHsc /nologo /c "%VCToolsInstallDir%modules\std.ixx" || exit /b 1
       - name: tests
@@ -212,6 +212,12 @@ jobs:
           set CL=/MP
           qmake CONFIG+=release
           nmake
+      - name: Precompile std module
+        shell: cmd
+        run: |
+          REM "import std" needs std.ifc
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          cl /std:c++latest /EHsc /nologo /c "%VCToolsInstallDir%modules\std.ixx" || exit /b 1
       - name: tests
         shell: cmd
         run: |
@@ -249,10 +255,12 @@ jobs:
       - name: tests
         shell: cmd
         run: |
+          call "C:\Program Files (x86)\Microsoft Visual Studio\2019\Community\VC\Auxiliary\Build\vcvars64.bat"
           powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_executive_mode.ps1 || exit /b 1
           powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_interactive_mode.ps1 || exit /b 1
       - name: error tests
         shell: cmd
         run: |
+          call "C:\Program Files (x86)\Microsoft Visual Studio\2019\Community\VC\Auxiliary\Build\vcvars64.bat"
           cpi.exe tests\error_code.cpp || exit /b 1
         continue-on-error: true
